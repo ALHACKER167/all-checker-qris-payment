@@ -1,0 +1,1329 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"/>
+<meta name="robots" content="noindex,nofollow"/>
+<title>ALL CHECKER PAYMENT QRIS — ANGKABET</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' fill='%23000'/><text y='26' font-size='24' fill='%2300ff41'>⬡</text></svg>"/>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;500;700;900&family=VT323&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<style>
+:root{--green:#00ff41;--green-dim:rgba(0,255,65,.6);--green-dark:rgba(0,255,65,.15);--green-darker:rgba(0,255,65,.05);--cyan:#00f5ff;--cyan-dim:rgba(0,245,255,.6);--cyan-dark:rgba(0,245,255,.15);--red:#ff2244;--red-dim:rgba(255,34,68,.7);--red-dark:rgba(255,34,68,.15);--warn:#ffcc00;--warn-dark:rgba(255,204,0,.15);--purple:#b060ff;--purple-dark:rgba(176,96,255,.15);--bg:#020a02;--bg2:#030d03;--panel:rgba(0,20,0,.75);--panel-border:rgba(0,255,65,.15);--text:rgba(0,255,65,.9);--text-dim:rgba(0,255,65,.55);--text-dimmer:rgba(0,255,65,.25);--font-mono:'Share Tech Mono',monospace;--font-title:'Orbitron',sans-serif;--font-vt:'VT323',monospace}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{font-family:var(--font-mono);background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;cursor:default;user-select:none}
+
+/* MATRIX */
+#matrixCanvas{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:.18}
+
+/* SCANLINE */
+.scanline-overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,255,65,.015) 2px,rgba(0,255,65,.015) 4px);pointer-events:none;z-index:1;animation:scanMove 8s linear infinite}
+@keyframes scanMove{0%{background-position:0 0}100%{background-position:0 100px}}
+.vignette{position:fixed;top:0;left:0;width:100%;height:100%;background:radial-gradient(ellipse at center,transparent 50%,rgba(0,5,0,.75) 100%);pointer-events:none;z-index:2}
+
+/* BOOT SCREEN */
+#bootScreen{position:fixed;inset:0;background:#000;z-index:9999;display:flex;align-items:center;justify-content:center;transition:opacity .8s ease}
+#bootScreen.fade-out{opacity:0;pointer-events:none}
+.boot-content{width:90%;max-width:680px;text-align:center}
+.boot-logo{margin-bottom:36px}
+.boot-glitch{font-family:var(--font-title);font-size:clamp(2rem,8vw,3.8rem);font-weight:900;color:var(--green);text-shadow:0 0 30px var(--green),0 0 60px rgba(0,255,65,.4);letter-spacing:8px;animation:bootGlitch .3s infinite}
+@keyframes bootGlitch{0%,90%,100%{transform:none;text-shadow:0 0 30px var(--green)}91%{transform:translate(-2px,0);clip-path:inset(20% 0 30% 0);text-shadow:2px 0 var(--cyan)}93%{transform:translate(2px,0);clip-path:inset(50% 0 10% 0);text-shadow:-2px 0 var(--red)}95%{transform:translate(-1px,0);clip-path:inset(70% 0 5% 0)}}
+.boot-sub{font-family:var(--font-mono);font-size:.82rem;color:var(--text-dim);letter-spacing:4px;text-transform:uppercase;margin-top:10px}
+.boot-progress-wrap{height:3px;background:rgba(0,255,65,.1);border:1px solid rgba(0,255,65,.2);margin-bottom:24px;overflow:hidden}
+.boot-progress-bar{height:100%;width:0%;background:linear-gradient(90deg,var(--green),var(--cyan));box-shadow:0 0 10px var(--green);transition:width .15s ease}
+.boot-log{font-family:var(--font-mono);font-size:.78rem;color:var(--text-dim);text-align:left;max-height:200px;overflow:hidden;padding:10px;background:rgba(0,255,65,.03);border:1px solid rgba(0,255,65,.08)}
+.boot-log .ll{margin-bottom:3px;animation:fadeInLine .2s ease}
+.ll-ok{color:var(--green)}.ll-warn{color:var(--warn)}.ll-err{color:var(--red)}
+@keyframes fadeInLine{from{opacity:0;transform:translateX(-10px)}to{opacity:1}}
+
+/* MAIN APP */
+#mainApp{position:relative;z-index:3;min-height:100vh;display:flex;flex-direction:column}
+#mainApp.hidden{display:none}
+
+/* TOP BAR */
+.top-bar{display:flex;align-items:center;justify-content:space-between;padding:12px 20px;background:rgba(0,8,0,.97);border-bottom:2px solid rgba(0,255,65,.2);box-shadow:0 2px 30px rgba(0,255,65,.1);position:sticky;top:0;z-index:100;backdrop-filter:blur(20px)}
+.top-bar-left{display:flex;align-items:center;gap:14px}
+.top-bar-logo{font-family:var(--font-title);font-size:1.05rem;font-weight:700;letter-spacing:3px;display:flex;align-items:center;gap:2px}
+.logo-bracket{color:var(--cyan);font-size:1.2rem}
+.logo-text{color:var(--green);text-shadow:0 0 15px var(--green),0 0 30px rgba(0,255,65,.4);animation:glitchSmall 4s infinite}
+@keyframes glitchSmall{0%,85%,100%{transform:none;text-shadow:0 0 15px var(--green)}86%{transform:translate(-1px,0);text-shadow:1px 0 var(--cyan)}88%{transform:translate(1px,0);text-shadow:-1px 0 var(--red)}90%{transform:none}}
+.top-bar-title{font-family:var(--font-mono);font-size:.68rem;letter-spacing:3px;color:var(--text-dim);text-transform:uppercase;border-left:1px solid rgba(0,255,65,.2);padding-left:14px}
+.top-bar-center{display:flex;flex-direction:column;align-items:center;gap:2px}
+.live-clock{font-family:var(--font-vt);font-size:2rem;color:var(--green);text-shadow:0 0 15px var(--green);letter-spacing:4px;line-height:1}
+.live-date{font-family:var(--font-mono);font-size:.68rem;color:var(--text-dimmer);letter-spacing:2px}
+.top-bar-right{display:flex;align-items:center;gap:18px}
+.sys-status{display:flex;align-items:center;gap:8px}
+.status-dot{width:8px;height:8px;border-radius:50%;background:rgba(0,255,65,.3)}
+.status-dot.active{background:var(--green);box-shadow:0 0 8px var(--green),0 0 16px rgba(0,255,65,.4);animation:dotBlink 1.5s ease-in-out infinite}
+@keyframes dotBlink{0%,100%{opacity:1}50%{opacity:.5}}
+.status-text{font-size:.73rem;letter-spacing:2px;color:var(--green)}
+.conn-bars{display:flex;align-items:flex-end;gap:2px}
+.cb{width:4px;background:var(--green);box-shadow:0 0 5px var(--green)}
+.conn-label{font-size:.62rem;color:var(--text-dimmer);letter-spacing:2px;margin-right:4px}
+
+/* NAV */
+.main-nav{display:flex;align-items:center;justify-content:space-between;background:rgba(0,5,0,.92);border-bottom:1px solid rgba(0,255,65,.12);padding:0 20px;overflow-x:auto}
+.nav-inner{display:flex;align-items:stretch}
+.nav-btn{display:flex;align-items:center;gap:8px;padding:13px 18px;background:transparent;border:none;cursor:pointer;font-family:var(--font-mono);font-size:.76rem;letter-spacing:2px;text-transform:uppercase;color:var(--text-dimmer);border-bottom:2px solid transparent;transition:all .25s;white-space:nowrap;margin-bottom:-1px}
+.nav-btn.active{color:var(--green);border-bottom:2px solid var(--green);text-shadow:0 0 10px var(--green);background:rgba(0,255,65,.04)}
+.nav-btn:hover{color:var(--green)}
+.nav-right{display:flex;align-items:center;gap:4px;padding-left:14px;border-left:1px solid rgba(0,255,65,.1)}
+.nav-icon-btn{display:flex;align-items:center;justify-content:center;width:36px;height:36px;background:transparent;border:1px solid rgba(0,255,65,.15);cursor:pointer;color:var(--text-dim);font-size:.88rem;transition:all .25s;position:relative}
+.nav-icon-btn:hover{color:var(--green);border-color:var(--green);box-shadow:0 0 15px rgba(0,255,65,.2);background:rgba(0,255,65,.05)}
+.tooltip-wrap{position:relative}
+.tooltip-tip{position:absolute;bottom:110%;left:50%;transform:translateX(-50%);background:rgba(0,20,0,.98);border:1px solid rgba(0,255,65,.3);color:var(--green);padding:4px 10px;font-size:.7rem;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .2s;font-family:var(--font-mono);z-index:200}
+.tooltip-wrap:hover .tooltip-tip{opacity:1}
+
+/* TAB PAGES */
+.tab-page{display:none;flex:1}
+.tab-page.active{display:block}
+.page-content{max-width:1600px;margin:0 auto;padding:22px;padding-bottom:80px}
+
+/* GLASS PANEL */
+.glass-dark{background:var(--panel);border:1px solid var(--panel-border);box-shadow:0 4px 24px rgba(0,0,0,.5),inset 0 1px 0 rgba(0,255,65,.04);position:relative;overflow:hidden;transition:border-color .3s,box-shadow .3s}
+.glass-dark::before{content:'';position:absolute;top:0;left:-100%;width:50%;height:100%;background:linear-gradient(90deg,transparent,rgba(0,255,65,.03),transparent);transition:left .6s;pointer-events:none}
+.glass-dark:hover::before{left:150%}
+.glass-dark:hover{border-color:rgba(0,255,65,.28);box-shadow:0 4px 30px rgba(0,0,0,.6),0 0 20px rgba(0,255,65,.06)}
+
+/* PANEL HEADER */
+.panel-header{display:flex;align-items:center;gap:10px;padding:11px 15px;border-bottom:1px solid rgba(0,255,65,.1);font-family:var(--font-mono);font-size:.76rem;letter-spacing:2px;color:var(--green);text-transform:uppercase;background:rgba(0,255,65,.03)}
+.panel-count,.row-count{margin-left:auto;font-size:.68rem;color:var(--text-dimmer);background:rgba(0,255,65,.08);padding:2px 8px;border:1px solid rgba(0,255,65,.1)}
+
+/* MODE SWITCH */
+.mode-switch{display:flex;margin-bottom:18px;border:1px solid rgba(0,255,65,.15);overflow:hidden}
+.mode-btn{flex:1;padding:11px 14px;background:transparent;border:none;cursor:pointer;font-family:var(--font-mono);font-size:.76rem;letter-spacing:2px;text-transform:uppercase;color:var(--text-dimmer);border-right:1px solid rgba(0,255,65,.1);transition:all .25s;display:flex;align-items:center;justify-content:center;gap:8px}
+.mode-btn:last-child{border-right:none}
+.mode-btn.active{color:var(--green);background:rgba(0,255,65,.08);text-shadow:0 0 10px var(--green);box-shadow:inset 0 -2px 0 var(--green)}
+.mode-btn:hover{color:var(--green);background:rgba(0,255,65,.04)}
+.mode-content{display:none}
+.mode-content.active{display:block}
+
+/* DUAL INPUT */
+.dual-input{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:768px){.dual-input{grid-template-columns:1fr}}
+.input-panel{overflow:hidden}
+.hacker-textarea{width:100%;resize:none;height:175px;background:rgba(0,0,0,.6);border:none;border-top:1px solid rgba(0,255,65,.08);color:var(--green);font-family:var(--font-mono);font-size:.87rem;line-height:1.6;padding:13px 15px;outline:none;caret-color:var(--green);transition:background .2s}
+.hacker-textarea:focus{background:rgba(0,20,0,.65)}
+.hacker-textarea::placeholder{color:rgba(0,255,65,.2)}
+.small-ta{height:110px}
+.textarea-footer{display:flex;align-items:center;gap:8px;padding:7px 13px;background:rgba(0,0,0,.4);border-top:1px solid rgba(0,255,65,.06);font-size:.68rem;color:var(--text-dimmer);letter-spacing:1px}
+.textarea-footer span{flex:1}
+
+/* MINI BTNS */
+.mini-btn{padding:4px 10px;background:rgba(0,255,65,.06);border:1px solid rgba(0,255,65,.15);color:var(--text-dim);cursor:pointer;font-family:var(--font-mono);font-size:.7rem;letter-spacing:1px;transition:all .2s;display:flex;align-items:center;gap:5px}
+.mini-btn:hover{color:var(--green);border-color:var(--green);background:rgba(0,255,65,.1)}
+.cyan-btn{border-color:rgba(0,245,255,.15);color:rgba(0,245,255,.5)}
+.cyan-btn:hover{color:var(--cyan);border-color:var(--cyan);background:rgba(0,245,255,.08)}
+
+/* DROP ZONE */
+.drop-zone{padding:38px 20px;text-align:center;cursor:pointer;border:2px dashed rgba(0,255,65,.2);margin:12px;background:rgba(0,255,65,.02);transition:all .3s}
+.drop-zone:hover,.drop-zone.drag-over{border-color:var(--green);background:rgba(0,255,65,.06);box-shadow:inset 0 0 30px rgba(0,255,65,.05)}
+.cyan-dz{border-color:rgba(0,245,255,.2);background:rgba(0,245,255,.02)}
+.cyan-dz:hover{border-color:var(--cyan);background:rgba(0,245,255,.06)}
+.dz-icon{font-size:2.4rem;color:var(--green);margin-bottom:12px;opacity:.65;animation:dzPulse 2s ease-in-out infinite}
+@keyframes dzPulse{0%,100%{opacity:.65;filter:drop-shadow(0 0 4px var(--green))}50%{opacity:1;filter:drop-shadow(0 0 16px var(--green))}}
+.dz-title{font-family:var(--font-mono);font-size:.83rem;letter-spacing:3px;color:var(--green);margin-bottom:5px}
+.dz-sub{font-size:.73rem;color:var(--text-dimmer);margin-bottom:6px}
+.dz-hint{font-size:.66rem;color:rgba(0,255,65,.3);letter-spacing:1px}
+.import-status{margin:8px 14px}
+.ist-bar{height:3px;background:rgba(0,255,65,.08);margin-bottom:5px;overflow:hidden}
+.ist-fill{height:100%;width:0%;background:linear-gradient(90deg,var(--green),var(--cyan));box-shadow:0 0 8px var(--green);transition:width .2s}
+.cyan-fill{background:linear-gradient(90deg,var(--cyan),var(--green));box-shadow:0 0 8px var(--cyan)}
+.ist-label{font-size:.7rem;color:var(--text-dimmer);letter-spacing:1px}
+.import-result{padding:8px 14px;font-size:.76rem}
+
+/* ANALYZE BTN */
+.analyze-wrap{margin:22px 0;display:flex;flex-direction:column;align-items:center;gap:14px}
+.analyze-btn{position:relative;overflow:hidden;background:transparent;border:2px solid var(--green);cursor:pointer;padding:0;min-width:340px;box-shadow:0 0 30px rgba(0,255,65,.2),inset 0 0 30px rgba(0,255,65,.04);transition:all .3s;animation:analyzeGlow 2s ease-in-out infinite}
+@keyframes analyzeGlow{0%,100%{box-shadow:0 0 20px rgba(0,255,65,.2)}50%{box-shadow:0 0 50px rgba(0,255,65,.5),0 0 80px rgba(0,255,65,.2)}}
+.analyze-btn:hover{background:rgba(0,255,65,.08);box-shadow:0 0 60px rgba(0,255,65,.5),0 0 100px rgba(0,255,65,.2),inset 0 0 30px rgba(0,255,65,.1);transform:translateY(-2px)}
+.analyze-btn-inner{display:flex;align-items:center;justify-content:center;gap:12px;padding:17px 40px;font-family:var(--font-title);font-size:.88rem;font-weight:700;letter-spacing:4px;color:var(--green);text-shadow:0 0 20px var(--green);text-transform:uppercase;position:relative;z-index:1}
+.analyze-btn-inner i{font-size:1.1rem;animation:boltAnim 1.5s ease-in-out infinite}
+@keyframes boltAnim{0%,100%{transform:scale(1)}50%{transform:scale(1.3) rotate(10deg)}}
+.analyze-scan-line{position:absolute;top:0;left:-100%;width:100%;height:100%;background:linear-gradient(90deg,transparent,rgba(0,255,65,.15),transparent);animation:scanSlide 2s linear infinite}
+@keyframes scanSlide{from{left:-100%}to{left:200%}}
+.quick-stats-bar{display:flex;align-items:center;border:1px solid rgba(0,255,65,.12);background:rgba(0,0,0,.3);overflow:hidden}
+.qs-item{padding:8px 20px;display:flex;flex-direction:column;align-items:center;gap:2px}
+.qs-val{font-family:var(--font-title);font-size:1.1rem;font-weight:700;color:var(--green)}
+.qs-val.cyan{color:var(--cyan)}.qs-val.grn{color:#39ff14}.qs-val.red{color:var(--red)}
+.qs-label{font-size:.63rem;color:var(--text-dimmer);letter-spacing:2px;text-transform:uppercase}
+.qs-sep{color:rgba(0,255,65,.2);font-size:.85rem;padding:0 3px}
+
+/* STATS ROW */
+.stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-bottom:18px}
+.stat-card{display:flex;align-items:center;gap:14px;padding:18px}
+.sc-icon{font-size:1.7rem;color:var(--text-dimmer);width:48px;height:48px;display:flex;align-items:center;justify-content:center;background:rgba(0,255,65,.05);border:1px solid rgba(0,255,65,.1);flex-shrink:0;animation:iconP 3s ease-in-out infinite}
+@keyframes iconP{0%,100%{box-shadow:none}50%{box-shadow:0 0 15px rgba(0,255,65,.2)}}
+.green-icon{color:var(--green);background:rgba(0,255,65,.08);border-color:rgba(0,255,65,.2)}
+.red-icon{color:var(--red);background:rgba(255,34,68,.08);border-color:rgba(255,34,68,.2)}
+.warn-icon{color:var(--warn);background:rgba(255,204,0,.08);border-color:rgba(255,204,0,.2)}
+.cyan-icon{color:var(--cyan);background:rgba(0,245,255,.08);border-color:rgba(0,245,255,.2)}
+.purple-icon{color:var(--purple);background:rgba(176,96,255,.08);border-color:rgba(176,96,255,.2)}
+.sc-label{font-size:.66rem;color:var(--text-dimmer);letter-spacing:2px;text-transform:uppercase;margin-bottom:4px}
+.sc-value{font-family:var(--font-title);font-size:1.15rem;font-weight:700;color:var(--text-dim);margin-bottom:2px}
+.sc-value.green{color:var(--green);text-shadow:0 0 10px rgba(0,255,65,.4)}
+.sc-value.red{color:var(--red)}
+.sc-value.warn{color:var(--warn)}
+.sc-value.cyan{color:var(--cyan)}
+.sc-value.purple{color:var(--purple)}
+.sc-sub{font-size:.66rem;color:var(--text-dimmer);font-style:italic}
+
+/* ALERTS */
+#alertBar{margin-bottom:18px}
+.alert-item{display:flex;align-items:center;gap:12px;padding:11px 15px;margin-bottom:7px;font-size:.8rem;letter-spacing:1px;border-left:3px solid;font-family:var(--font-mono)}
+.alert-danger{border-color:var(--red);background:rgba(255,34,68,.08);color:rgba(255,34,68,.8)}
+.alert-warn{border-color:var(--warn);background:rgba(255,204,0,.07);color:var(--warn)}
+.alert-ok{border-color:var(--green);background:rgba(0,255,65,.05);color:var(--green-dim)}
+
+/* CHART ROW */
+.chart-filter-row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:18px}
+@media(max-width:1200px){.chart-filter-row{grid-template-columns:1fr 1fr}.filter-panel{grid-column:1/-1}}
+@media(max-width:768px){.chart-filter-row{grid-template-columns:1fr}}
+.chart-wrap{padding:15px}
+.filter-content{padding:15px;display:flex;flex-direction:column;gap:11px}
+.fgroup{display:flex;flex-direction:column;gap:5px}
+.flabel{font-size:.66rem;letter-spacing:2px;color:var(--text-dimmer);text-transform:uppercase}
+.hacker-input,.hacker-select{background:rgba(0,0,0,.5);border:1px solid rgba(0,255,65,.15);color:var(--text);font-family:var(--font-mono);font-size:.83rem;padding:8px 10px;outline:none;transition:all .2s;width:100%}
+.hacker-input:focus,.hacker-select:focus{border-color:rgba(0,255,65,.5);box-shadow:0 0 12px rgba(0,255,65,.15);background:rgba(0,10,0,.55)}
+.hacker-input::placeholder{color:rgba(0,255,65,.2)}
+.hacker-select{cursor:pointer}.hacker-select option{background:#020a02}
+.reset-filter-btn{padding:8px;background:transparent;border:1px solid rgba(255,34,68,.2);color:rgba(255,34,68,.6);cursor:pointer;font-family:var(--font-mono);font-size:.7rem;letter-spacing:1px;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:6px}
+.reset-filter-btn:hover{border-color:var(--red);color:var(--red);background:rgba(255,34,68,.06)}
+
+/* EXPORT BAR */
+.export-bar{display:flex;align-items:center;gap:14px;padding:11px 15px;margin-bottom:18px;flex-wrap:wrap}
+.exp-left{display:flex;align-items:center;gap:8px;font-size:.73rem;letter-spacing:2px;color:var(--text-dimmer);white-space:nowrap}
+.exp-left i{color:var(--green)}
+.exp-btns{display:flex;gap:5px;flex-wrap:wrap}
+.exp-btn{padding:7px 13px;background:rgba(0,255,65,.05);border:1px solid rgba(0,255,65,.15);color:var(--text-dim);cursor:pointer;font-family:var(--font-mono);font-size:.7rem;letter-spacing:1px;transition:all .2s;display:flex;align-items:center;gap:6px}
+.exp-btn:hover{color:var(--green);border-color:var(--green);background:rgba(0,255,65,.1);box-shadow:0 0 12px rgba(0,255,65,.15)}
+.cyan-exp{border-color:rgba(0,245,255,.15);color:rgba(0,245,255,.5)}
+.cyan-exp:hover{color:var(--cyan);border-color:var(--cyan);background:rgba(0,245,255,.08);box-shadow:0 0 12px rgba(0,245,255,.15)}
+.exp-total{margin-left:auto;font-size:.76rem;color:var(--text-dim);white-space:nowrap}
+.exp-total-val{font-family:var(--font-title);font-size:.88rem;color:var(--red);font-weight:700}
+
+/* TABLE */
+.table-card{margin-bottom:0}
+.table-scroll{max-height:450px;overflow-y:auto;overflow-x:auto}
+.data-table{width:100%;border-collapse:collapse;font-family:var(--font-mono);font-size:.8rem}
+.data-table thead th{position:sticky;top:0;z-index:5;background:rgba(0,8,0,.98);color:var(--text-dim);padding:11px 13px;text-align:left;border-bottom:1px solid rgba(0,255,65,.2);letter-spacing:1px;font-size:.7rem;text-transform:uppercase;white-space:nowrap;cursor:default}
+.data-table tbody tr{border-bottom:1px solid rgba(0,255,65,.05);cursor:pointer;transition:background .15s}
+.data-table tbody tr:hover{background:rgba(0,255,65,.04)}
+.data-table tbody td{padding:11px 13px;color:rgba(0,255,65,.7);vertical-align:middle;white-space:nowrap}
+.td-id{font-weight:700;color:var(--green);text-shadow:0 0 8px rgba(0,255,65,.3)}
+.td-qris{color:var(--cyan-dim)}
+.td-ok{color:rgba(0,255,65,.3)}
+.td-neg{color:var(--red-dim);font-weight:700}
+.td-pos{color:var(--warn);font-weight:700}
+.td-actions{display:flex;gap:5px}
+.td-abtn{padding:3px 8px;background:transparent;border:1px solid rgba(0,255,65,.15);color:rgba(0,255,65,.5);cursor:pointer;font-size:.7rem;transition:all .2s}
+.td-abtn:hover{border-color:var(--green);color:var(--green);background:rgba(0,255,65,.06)}
+.badge{padding:4px 10px;font-size:.66rem;font-family:var(--font-mono);letter-spacing:1px;text-transform:uppercase;font-weight:700;border:1px solid;white-space:nowrap;display:inline-block}
+.badge-klop{border-color:rgba(0,255,65,.4);color:var(--green);background:rgba(0,255,65,.08)}
+.badge-beda{border-color:rgba(255,204,0,.4);color:var(--warn);background:rgba(255,204,0,.08)}
+.badge-missing{border-color:rgba(255,34,68,.4);color:var(--red-dim);background:rgba(255,34,68,.08)}
+
+/* ANALYTICS */
+.section-header{margin-bottom:22px;display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.sec-title{font-family:var(--font-title);font-size:.95rem;font-weight:700;color:var(--green);letter-spacing:3px;text-shadow:0 0 10px rgba(0,255,65,.3);display:flex;align-items:center;gap:10px}
+.sec-sub{font-size:.72rem;color:var(--text-dimmer);letter-spacing:1px;padding-top:4px}
+.analytics-empty{text-align:center;padding:80px 20px}
+.analytics-grid{display:grid;grid-template-columns:2fr 1fr 1fr;gap:14px;margin-bottom:18px}
+@media(max-width:1100px){.analytics-grid{grid-template-columns:1fr 1fr}.chart-big{grid-column:1/-1}}
+@media(max-width:700px){.analytics-grid{grid-template-columns:1fr}.chart-big{grid-column:auto}}
+.analytics-metrics{margin-top:0}
+.metrics-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:0;padding:0}
+.metric-item{padding:14px;border-right:1px solid rgba(0,255,65,.08);border-bottom:1px solid rgba(0,255,65,.08)}
+.metric-label{font-size:.63rem;color:var(--text-dimmer);letter-spacing:2px;text-transform:uppercase;margin-bottom:5px}
+.metric-value{font-family:var(--font-title);font-size:.95rem;font-weight:700;color:var(--text-dim)}
+.metric-value.green{color:var(--green)}.metric-value.red{color:var(--red)}.metric-value.cyan{color:var(--cyan)}.metric-value.warn{color:var(--warn)}
+
+/* HISTORY */
+.history-list{display:flex;flex-direction:column;gap:9px}
+.history-empty{text-align:center;padding:60px}
+.history-item{display:flex;align-items:center;gap:14px;padding:13px 16px;background:rgba(0,10,0,.5);border:1px solid rgba(0,255,65,.1);cursor:pointer;transition:all .2s}
+.history-item:hover{border-color:rgba(0,255,65,.3);background:rgba(0,255,65,.04)}
+.hist-icon{font-size:1.15rem;color:var(--text-dimmer)}
+.hist-info{flex:1}
+.hist-title{font-size:.8rem;color:var(--text-dim);margin-bottom:3px}
+.hist-stats{display:flex;gap:9px;flex-wrap:wrap}
+.hist-badge{font-size:.66rem;padding:2px 7px;border:1px solid rgba(0,255,65,.2);color:var(--text-dimmer)}
+.hist-load{padding:5px 11px;background:transparent;border:1px solid rgba(0,255,65,.2);color:var(--text-dimmer);cursor:pointer;font-size:.7rem;transition:all .2s}
+.hist-load:hover{border-color:var(--green);color:var(--green)}
+.hist-del{padding:5px 9px;background:transparent;border:1px solid rgba(255,34,68,.2);color:rgba(255,34,68,.4);cursor:pointer;font-size:.7rem;transition:all .2s}
+.hist-del:hover{border-color:var(--red);color:var(--red)}
+
+/* TOOLS */
+.tools-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
+.tool-header{padding:11px 15px;border-bottom:1px solid rgba(0,255,65,.1);font-size:.76rem;letter-spacing:2px;color:var(--green);display:flex;align-items:center;gap:8px;background:rgba(0,255,65,.03)}
+.tool-body{padding:15px;display:flex;flex-direction:column;gap:11px}
+.tool-btn{padding:9px 15px;background:rgba(0,255,65,.06);border:1px solid rgba(0,255,65,.2);color:var(--text-dim);cursor:pointer;font-family:var(--font-mono);font-size:.76rem;letter-spacing:1px;transition:all .25s;display:flex;align-items:center;gap:8px;text-transform:uppercase}
+.tool-btn:hover{color:var(--green);border-color:var(--green);background:rgba(0,255,65,.1);box-shadow:0 0 15px rgba(0,255,65,.15)}
+.mdr-result{padding:11px;background:rgba(0,0,0,.3);border:1px solid rgba(0,255,65,.08)}
+.mdr-row{display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px solid rgba(0,255,65,.05);font-size:.78rem}
+.mdr-row:last-child{border-bottom:none}
+.mdr-val{font-family:var(--font-title);font-size:.83rem;font-weight:700}
+.mdr-val.red{color:var(--red)}.mdr-val.green{color:var(--green)}.mdr-val.warn{color:var(--warn)}.mdr-val.cyan{color:var(--cyan)}
+.validator-result,.dedup-result,.fmt-result,.nc-result,.batch-result{font-size:.76rem;padding:10px;background:rgba(0,0,0,.4);border:1px solid rgba(0,255,65,.1);max-height:170px;overflow-y:auto}
+.result-pre{font-family:var(--font-mono);font-size:.73rem;color:var(--green);white-space:pre-wrap;word-break:break-all;max-height:130px;overflow-y:auto}
+
+/* SETTINGS */
+.settings-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
+.settings-header{padding:11px 15px;border-bottom:1px solid rgba(0,255,65,.1);font-size:.76rem;letter-spacing:2px;color:var(--green);display:flex;align-items:center;gap:8px;background:rgba(0,255,65,.03)}
+.settings-body{padding:15px;display:flex;flex-direction:column;gap:13px}
+.setting-row{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.setting-label{font-size:.78rem;color:var(--text-dim)}.setting-desc{font-size:.66rem;color:var(--text-dimmer)}
+.toggle-switch{position:relative;display:inline-block;width:44px;height:22px;cursor:pointer;flex-shrink:0}
+.toggle-switch input{display:none}
+.toggle-slider{position:absolute;inset:0;background:rgba(0,255,65,.08);border:1px solid rgba(0,255,65,.2);transition:all .3s}
+.toggle-slider::before{content:'';position:absolute;width:16px;height:16px;top:2px;left:2px;background:rgba(0,255,65,.3);transition:all .3s}
+.toggle-switch input:checked+.toggle-slider{background:rgba(0,255,65,.15);border-color:var(--green)}
+.toggle-switch input:checked+.toggle-slider::before{transform:translateX(22px);background:var(--green);box-shadow:0 0 8px var(--green)}
+.sec-info-item{padding:6px 0;font-size:.76rem;color:var(--text-dim);display:flex;align-items:center;gap:10px;border-bottom:1px solid rgba(0,255,65,.06)}
+.sec-info-item i.gi{color:var(--green)}
+
+/* MODAL */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:500;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(8px)}
+.modal-overlay.hidden{display:none}
+.modal-box{width:90%;max-width:560px;border:1px solid rgba(0,255,65,.3);box-shadow:0 0 60px rgba(0,0,0,.9),0 0 40px rgba(0,255,65,.1)}
+.modal-header{display:flex;align-items:center;justify-content:space-between;padding:13px 17px;border-bottom:1px solid rgba(0,255,65,.1);font-family:var(--font-mono);font-size:.78rem;letter-spacing:2px;color:var(--green);background:rgba(0,255,65,.04)}
+.modal-close{background:transparent;border:1px solid rgba(0,255,65,.2);color:var(--text-dimmer);cursor:pointer;width:27px;height:27px;display:flex;align-items:center;justify-content:center;transition:all .2s}
+.modal-close:hover{border-color:var(--red);color:var(--red)}
+.modal-body{padding:18px}
+.mdl-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:11px;margin-bottom:13px}
+.mdl-grid-2{grid-template-columns:1fr 1fr}
+.modal-detail-item{padding:13px;background:rgba(0,0,0,.4);border:1px solid rgba(0,255,65,.1)}
+.mdl-label{font-size:.66rem;color:var(--text-dimmer);letter-spacing:2px;text-transform:uppercase;margin-bottom:5px}
+.mdl-value{font-family:var(--font-title);font-size:.95rem;font-weight:700;color:var(--text-dim)}
+.mdl-value.green{color:var(--green)}.mdl-value.red{color:var(--red)}.mdl-value.cyan{color:var(--cyan)}.mdl-value.warn{color:var(--warn)}
+
+/* NOTIF */
+.notif-container{position:fixed;bottom:55px;right:18px;z-index:600;display:flex;flex-direction:column;gap:7px;pointer-events:none}
+.notif{padding:11px 17px;min-width:250px;font-family:var(--font-mono);font-size:.76rem;letter-spacing:1px;display:flex;align-items:center;gap:10px;border-left:3px solid;pointer-events:auto;animation:notifIn .3s ease-out;backdrop-filter:blur(10px)}
+@keyframes notifIn{from{transform:translateX(100px);opacity:0}to{transform:none;opacity:1}}
+.notif-success{border-color:var(--green);background:rgba(0,18,0,.95);color:var(--green)}
+.notif-error{border-color:var(--red);background:rgba(18,0,0,.95);color:var(--red-dim)}
+.notif-warn{border-color:var(--warn);background:rgba(13,10,0,.95);color:var(--warn)}
+.notif-info{border-color:var(--cyan);background:rgba(0,9,13,.95);color:var(--cyan-dim)}
+
+/* FOOTER */
+.hacker-footer{position:sticky;bottom:0;z-index:50;padding:7px 20px;display:flex;align-items:center;gap:11px;background:rgba(0,5,0,.98);border-top:1px solid rgba(0,255,65,.1);font-size:.66rem;color:var(--text-dimmer);letter-spacing:1px;flex-wrap:wrap}
+.footer-sep{color:rgba(0,255,65,.2)}
+
+/* SCROLLBAR */
+::-webkit-scrollbar{width:5px;height:5px}
+::-webkit-scrollbar-track{background:rgba(0,5,0,.5)}
+::-webkit-scrollbar-thumb{background:rgba(0,255,65,.3)}
+::-webkit-scrollbar-thumb:hover{background:rgba(0,255,65,.6)}
+
+/* HIDDEN */
+.hidden{display:none!important}
+#dashboardResult{animation:fadeIn .5s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+@media(max-width:600px){.top-bar-title{display:none}.live-clock{font-size:1.5rem}.analyze-btn{min-width:280px}.stats-row{grid-template-columns:1fr 1fr}.export-bar{flex-direction:column;align-items:flex-start}.exp-total{margin-left:0}}
+</style>
+</head>
+<body>
+<canvas id="matrixCanvas"></canvas>
+<div class="scanline-overlay"></div>
+<div class="vignette"></div>
+
+<!-- BOOT SCREEN -->
+<div id="bootScreen">
+  <div class="boot-content">
+    <div class="boot-logo">
+      <div class="boot-glitch">ANGKABET</div>
+      <div class="boot-sub">ALL CHECKER PAYMENT QRIS v3.0</div>
+    </div>
+    <div class="boot-progress-wrap"><div class="boot-progress-bar" id="bootBar"></div></div>
+    <div class="boot-log" id="bootLog"></div>
+  </div>
+</div>
+
+<!-- MAIN APP -->
+<div id="mainApp" class="hidden">
+
+  <!-- TOP BAR -->
+  <div class="top-bar">
+    <div class="top-bar-left">
+      <div class="top-bar-logo">
+        <span class="logo-bracket">[</span>
+        <span class="logo-text">ANGKABET</span>
+        <span class="logo-bracket">]</span>
+      </div>
+      <div class="top-bar-title">ALL CHECKER PAYMENT QRIS</div>
+    </div>
+    <div class="top-bar-center">
+      <div class="live-clock" id="liveClock">00:00:00</div>
+      <div class="live-date" id="liveDate">--/--/----</div>
+    </div>
+    <div class="top-bar-right">
+      <div class="sys-status">
+        <div class="status-dot active"></div>
+        <span class="status-text">ONLINE</span>
+      </div>
+      <div style="display:flex;align-items:flex-end;gap:2px">
+        <span class="conn-label">SYS</span>
+        <div class="conn-bars">
+          <div class="cb" style="height:4px"></div><div class="cb" style="height:7px"></div>
+          <div class="cb" style="height:10px"></div><div class="cb" style="height:13px"></div>
+          <div class="cb" style="height:16px"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- NAV -->
+  <nav class="main-nav">
+    <div class="nav-inner">
+      <button class="nav-btn active" data-tab="reconcile" onclick="switchMainTab('reconcile',this)"><i class="fa-solid fa-code-compare"></i><span>REKONSILIASI</span></button>
+      <button class="nav-btn" data-tab="analytics" onclick="switchMainTab('analytics',this)"><i class="fa-solid fa-chart-line"></i><span>ANALYTICS</span></button>
+      <button class="nav-btn" data-tab="history" onclick="switchMainTab('history',this)"><i class="fa-solid fa-database"></i><span>HISTORY</span></button>
+      <button class="nav-btn" data-tab="tools" onclick="switchMainTab('tools',this)"><i class="fa-solid fa-screwdriver-wrench"></i><span>TOOLS</span></button>
+      <button class="nav-btn" data-tab="settings" onclick="switchMainTab('settings',this)"><i class="fa-solid fa-sliders"></i><span>SETTINGS</span></button>
+    </div>
+    <div class="nav-right">
+      <button class="nav-icon-btn tooltip-wrap" onclick="handleAnalyze()"><i class="fa-solid fa-bolt"></i><span class="tooltip-tip">Mulai Analisis</span></button>
+      <button class="nav-icon-btn tooltip-wrap" onclick="clearAll()"><i class="fa-solid fa-rotate"></i><span class="tooltip-tip">Reset Semua</span></button>
+    </div>
+  </nav>
+
+  <!-- ===== TAB: REKONSILIASI ===== -->
+  <div class="tab-page active" id="tab-reconcile">
+    <div class="page-content">
+      <div class="mode-switch">
+        <button class="mode-btn active" id="modeManualBtn" onclick="switchMode('manual',this)"><i class="fa-solid fa-keyboard"></i> INPUT MANUAL</button>
+        <button class="mode-btn" onclick="switchMode('import',this)"><i class="fa-solid fa-file-import"></i> FILE IMPORT</button>
+        <button class="mode-btn" onclick="switchMode('paste',this)"><i class="fa-solid fa-paste"></i> PASTE RAW</button>
+      </div>
+
+      <!-- MANUAL -->
+      <div class="mode-content active" id="mode-manual">
+        <div class="dual-input">
+          <div class="input-panel glass-dark">
+            <div class="panel-header"><i class="fa-solid fa-server"></i><span>DATA ADMIN / SISTEM</span><div class="panel-count" id="adminCount">0 baris</div></div>
+            <textarea class="hacker-textarea" id="adminData" placeholder="Format: OrderID Nominal&#10;Minera001 160000&#10;Minera002 175000" oninput="countLines('admin')">Minera001 160000
+Minera002 175000
+Minera004 200000</textarea>
+            <div class="textarea-footer"><span>FORMAT: [ID] [NOMINAL]</span>
+              <button class="mini-btn" onclick="clearTA('admin')"><i class="fa-solid fa-trash"></i></button>
+              <button class="mini-btn" onclick="pasteClip('admin')"><i class="fa-solid fa-paste"></i></button>
+            </div>
+          </div>
+          <div class="input-panel glass-dark">
+            <div class="panel-header" style="color:var(--cyan)"><i class="fa-solid fa-qrcode"></i><span>DATA QRIS / PAYMENT</span><div class="panel-count" id="qrisCount">0 baris</div></div>
+            <textarea class="hacker-textarea" id="qrisData" placeholder="Format: OrderID Nominal&#10;Minera001 160000&#10;Minera003 180000" oninput="countLines('qris')" style="border-color:rgba(0,245,255,.08)">Minera001 160000
+Minera003 180000
+Minera004 200000</textarea>
+            <div class="textarea-footer" style="color:var(--cyan-dim)"><span>FORMAT: [ID] [NOMINAL]</span>
+              <button class="mini-btn cyan-btn" onclick="clearTA('qris')"><i class="fa-solid fa-trash"></i></button>
+              <button class="mini-btn cyan-btn" onclick="pasteClip('qris')"><i class="fa-solid fa-paste"></i></button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- FILE IMPORT -->
+      <div class="mode-content" id="mode-import">
+        <div class="dual-input">
+          <div class="input-panel glass-dark">
+            <div class="panel-header"><i class="fa-solid fa-server"></i><span>IMPORT ADMIN</span></div>
+            <div class="drop-zone" id="adminDrop" onclick="document.getElementById('adminFile').click()"
+                 ondragover="dzOver(event,'adminDrop')" ondragleave="dzLeave('adminDrop')" ondrop="dzDrop(event,'admin')">
+              <div class="dz-icon"><i class="fa-solid fa-file-arrow-up"></i></div>
+              <div class="dz-title">DROP FILE / KLIK UPLOAD</div>
+              <div class="dz-sub">Excel (.xlsx), CSV, TXT</div>
+              <div class="dz-hint">Auto-detect: Jumlah Operator + Nomor Rekening Pembayar</div>
+              <input type="file" id="adminFile" style="display:none" accept=".xlsx,.csv,.txt" onchange="onFileSelect(event,'admin')"/>
+            </div>
+            <div class="import-status hidden" id="adminIS"><div class="ist-bar"><div class="ist-fill" id="adminFill"></div></div><div class="ist-label" id="adminIL">Processing...</div></div>
+            <div class="import-result hidden" id="adminIR"></div>
+          </div>
+          <div class="input-panel glass-dark">
+            <div class="panel-header" style="color:var(--cyan)"><i class="fa-solid fa-qrcode"></i><span>IMPORT QRIS</span></div>
+            <div class="drop-zone cyan-dz" id="qrisDrop" onclick="document.getElementById('qrisFile').click()"
+                 ondragover="dzOver(event,'qrisDrop')" ondragleave="dzLeave('qrisDrop')" ondrop="dzDrop(event,'qris')">
+              <div class="dz-icon" style="color:var(--cyan)"><i class="fa-solid fa-qrcode"></i></div>
+              <div class="dz-title" style="color:var(--cyan)">DROP FILE / KLIK UPLOAD</div>
+              <div class="dz-sub">Excel (.xlsx), CSV, TXT</div>
+              <div class="dz-hint">Auto-detect: reference_no + amount</div>
+              <input type="file" id="qrisFile" style="display:none" accept=".xlsx,.csv,.txt" onchange="onFileSelect(event,'qris')"/>
+            </div>
+            <div class="import-status hidden" id="qrisIS"><div class="ist-bar"><div class="ist-fill cyan-fill" id="qrisFill"></div></div><div class="ist-label" id="qrisIL">Processing...</div></div>
+            <div class="import-result hidden" id="qrisIR"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PASTE RAW -->
+      <div class="mode-content" id="mode-paste">
+        <div class="dual-input">
+          <div class="input-panel glass-dark">
+            <div class="panel-header"><i class="fa-solid fa-server"></i><span>PASTE ADMIN RAW</span></div>
+            <textarea class="hacker-textarea" id="adminPaste" placeholder="Paste raw data dari Excel/CSV/Sistem&#10;Parser otomatis mendeteksi kolom Minera + Nominal"></textarea>
+            <div class="textarea-footer"><span>Raw paste — Parser otomatis deteksi</span><button class="mini-btn" onclick="parseAndApply('admin')"><i class="fa-solid fa-wand-magic-sparkles"></i> PARSE</button></div>
+          </div>
+          <div class="input-panel glass-dark">
+            <div class="panel-header" style="color:var(--cyan)"><i class="fa-solid fa-qrcode"></i><span>PASTE QRIS RAW</span></div>
+            <textarea class="hacker-textarea" id="qrisPaste" placeholder="Paste raw data dari QRIS/Gateway&#10;Parser otomatis mendeteksi reference_no + amount" style="border-color:rgba(0,245,255,.08)"></textarea>
+            <div class="textarea-footer" style="color:var(--cyan-dim)"><span>Raw paste — Parser otomatis deteksi</span><button class="mini-btn cyan-btn" onclick="parseAndApply('qris')"><i class="fa-solid fa-wand-magic-sparkles"></i> PARSE</button></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ANALYZE -->
+      <div class="analyze-wrap">
+        <button class="analyze-btn" onclick="handleAnalyze()" id="analyzeBtn">
+          <div class="analyze-btn-inner"><i class="fa-solid fa-bolt"></i><span>MULAI ANALISIS REKONSILIASI</span><div class="analyze-scan-line"></div></div>
+        </button>
+        <div class="quick-stats-bar" id="quickStatsBar" style="display:none">
+          <div class="qs-item"><span class="qs-val" id="qsAdmin">0</span><span class="qs-label">Admin</span></div>
+          <div class="qs-sep">//</div>
+          <div class="qs-item"><span class="qs-val cyan" id="qsQris">0</span><span class="qs-label">QRIS</span></div>
+          <div class="qs-sep">//</div>
+          <div class="qs-item"><span class="qs-val grn" id="qsKlop">0</span><span class="qs-label">KLOP</span></div>
+          <div class="qs-sep">//</div>
+          <div class="qs-item"><span class="qs-val red" id="qsSelisih">0</span><span class="qs-label">SELISIH</span></div>
+        </div>
+      </div>
+
+      <!-- DASHBOARD RESULT -->
+      <div class="hidden" id="dashboardResult">
+        <div class="stats-row">
+          <div class="stat-card glass-dark"><div class="sc-icon"><i class="fa-solid fa-coins"></i></div><div><div class="sc-label">TOTAL TRANSAKSI</div><div class="sc-value" id="statTotal">Rp 0</div><div class="sc-sub">QRIS Masuk</div></div></div>
+          <div class="stat-card glass-dark"><div class="sc-icon green-icon"><i class="fa-solid fa-shield-check"></i></div><div><div class="sc-label">KLOP</div><div class="sc-value green" id="statKlop">0</div><div class="sc-sub">Transaksi Aman</div></div></div>
+          <div class="stat-card glass-dark"><div class="sc-icon red-icon"><i class="fa-solid fa-circle-xmark"></i></div><div><div class="sc-label">TOTAL SELISIH</div><div class="sc-value red" id="statDiff">Rp 0</div><div class="sc-sub">Perlu Investigasi</div></div></div>
+          <div class="stat-card glass-dark"><div class="sc-icon warn-icon"><i class="fa-solid fa-triangle-exclamation"></i></div><div><div class="sc-label">BIAYA MDR</div><div class="sc-value warn" id="statMDR">Rp 0</div><div class="sc-sub">1.2% Estimasi</div></div></div>
+          <div class="stat-card glass-dark"><div class="sc-icon cyan-icon"><i class="fa-solid fa-percent"></i></div><div><div class="sc-label">AKURASI</div><div class="sc-value cyan" id="statAcc">0%</div><div class="sc-sub">Match Rate</div></div></div>
+          <div class="stat-card glass-dark"><div class="sc-icon purple-icon"><i class="fa-solid fa-ghost"></i></div><div><div class="sc-label">MISSING</div><div class="sc-value purple" id="statMiss">0</div><div class="sc-sub">Data Hilang</div></div></div>
+        </div>
+        <div id="alertBar"></div>
+        <div class="chart-filter-row">
+          <div class="glass-dark chart-panel"><div class="panel-header"><i class="fa-solid fa-chart-pie"></i><span>STATUS DISTRIBUSI</span></div><div class="chart-wrap"><canvas id="statusChart"></canvas></div></div>
+          <div class="glass-dark chart-panel"><div class="panel-header"><i class="fa-solid fa-chart-bar"></i><span>TOP NOMINAL</span></div><div class="chart-wrap"><canvas id="nominalChart"></canvas></div></div>
+          <div class="filter-panel glass-dark">
+            <div class="panel-header"><i class="fa-solid fa-filter"></i><span>FILTER & CARI</span></div>
+            <div class="filter-content">
+              <div class="fgroup"><label class="flabel">CARI ORDER ID</label><input type="text" class="hacker-input" id="searchId" placeholder="Ketik ID..." oninput="applyFilters()"/></div>
+              <div class="fgroup"><label class="flabel">STATUS</label>
+                <select class="hacker-select" id="filterStatus" onchange="applyFilters()">
+                  <option value="all">— SEMUA —</option>
+                  <option value="KLOP">✓ KLOP</option>
+                  <option value="BEDA">⚠ BEDA</option>
+                  <option value="HILANG DI QRIS">✗ Missing QRIS</option>
+                  <option value="HILANG DI ADMIN">✗ Missing Admin</option>
+                </select>
+              </div>
+              <div class="fgroup"><label class="flabel">NOMINAL MIN</label><input type="number" class="hacker-input" id="filterMin" placeholder="0" oninput="applyFilters()"/></div>
+              <div class="fgroup"><label class="flabel">NOMINAL MAX</label><input type="number" class="hacker-input" id="filterMax" placeholder="∞" oninput="applyFilters()"/></div>
+              <div class="fgroup"><label class="flabel">SORT BY</label>
+                <select class="hacker-select" id="filterSort" onchange="applyFilters()">
+                  <option value="status">Status</option>
+                  <option value="nominal_desc">Nominal ↓</option>
+                  <option value="nominal_asc">Nominal ↑</option>
+                  <option value="id_asc">Order ID</option>
+                  <option value="selisih">Selisih Terbesar</option>
+                </select>
+              </div>
+              <button class="reset-filter-btn" onclick="resetFilters()"><i class="fa-solid fa-rotate-left"></i> RESET FILTER</button>
+            </div>
+          </div>
+        </div>
+        <div class="export-bar glass-dark">
+          <div class="exp-left"><i class="fa-solid fa-file-export"></i><span>EXPORT</span></div>
+          <div class="exp-btns">
+            <button class="exp-btn" onclick="exportExcel()"><i class="fa-solid fa-file-excel"></i> EXCEL</button>
+            <button class="exp-btn" onclick="exportCSV()"><i class="fa-solid fa-file-csv"></i> CSV</button>
+            <button class="exp-btn" onclick="exportPDF()"><i class="fa-solid fa-file-pdf"></i> PDF</button>
+            <button class="exp-btn cyan-exp" onclick="exportClean()"><i class="fa-solid fa-code"></i> SCRIPT</button>
+            <button class="exp-btn" onclick="exportJSON()"><i class="fa-solid fa-brackets-curly"></i> JSON</button>
+            <button class="exp-btn" onclick="saveToHistory()"><i class="fa-solid fa-floppy-disk"></i> SIMPAN</button>
+          </div>
+          <div class="exp-total">TOTAL SELISIH: <span class="exp-total-val" id="expTotalVal">Rp 0</span></div>
+        </div>
+        <div class="glass-dark table-card">
+          <div class="panel-header"><i class="fa-solid fa-table"></i><span>LAPORAN TRANSAKSI</span><div class="row-count" id="rowCount">0 rows</div></div>
+          <div class="table-scroll">
+            <table class="data-table">
+              <thead><tr><th># ID</th><th>ADMIN</th><th>QRIS</th><th>SELISIH</th><th>STATUS</th><th>AKSI</th></tr></thead>
+              <tbody id="tableBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== TAB: ANALYTICS ===== -->
+  <div class="tab-page" id="tab-analytics">
+    <div class="page-content">
+      <div class="section-header"><h2 class="sec-title"><i class="fa-solid fa-chart-line"></i> ANALYTICS CENTER</h2><div class="sec-sub">Visualisasi mendalam dari data rekonsiliasi</div></div>
+      <div class="analytics-empty" id="analyticsEmpty"><i class="fa-solid fa-chart-line" style="font-size:3rem;color:rgba(0,255,65,.15);display:block;margin-bottom:20px;"></i><div style="color:rgba(0,255,65,.3);font-family:'Orbitron',sans-serif;font-size:.85rem;letter-spacing:3px;">JALANKAN ANALISIS TERLEBIH DAHULU</div></div>
+      <div class="hidden" id="analyticsContent">
+        <div class="analytics-grid">
+          <div class="glass-dark chart-big"><div class="panel-header"><i class="fa-solid fa-chart-area"></i><span>TREND NOMINAL</span></div><canvas id="trendChart" height="200"></canvas></div>
+          <div class="glass-dark chart-medium"><div class="panel-header"><i class="fa-solid fa-chart-simple"></i><span>DISTRIBUSI STATUS</span></div><canvas id="distChart" height="200"></canvas></div>
+          <div class="glass-dark chart-medium"><div class="panel-header"><i class="fa-solid fa-circle-half-stroke"></i><span>BREAKDOWN SELISIH</span></div><canvas id="breakChart" height="200"></canvas></div>
+        </div>
+        <div class="analytics-metrics glass-dark"><div class="panel-header"><i class="fa-solid fa-table-cells"></i><span>METRICS DETAIL</span></div><div class="metrics-grid" id="metricsGrid"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== TAB: HISTORY ===== -->
+  <div class="tab-page" id="tab-history">
+    <div class="page-content">
+      <div class="section-header"><h2 class="sec-title"><i class="fa-solid fa-database"></i> HISTORY LOG</h2><div class="sec-sub">Riwayat sesi rekonsiliasi tersimpan</div><button class="mini-btn" onclick="clearHistory()" style="margin-left:auto"><i class="fa-solid fa-trash"></i> Clear All</button></div>
+      <div class="history-list" id="historyList"><div class="history-empty"><i class="fa-solid fa-database" style="font-size:2.5rem;color:rgba(0,255,65,.12);display:block;margin-bottom:14px;"></i><div style="color:rgba(0,255,65,.25);font-family:'Orbitron',sans-serif;font-size:.78rem;letter-spacing:3px;">BELUM ADA RIWAYAT</div></div></div>
+    </div>
+  </div>
+
+  <!-- ===== TAB: TOOLS ===== -->
+  <div class="tab-page" id="tab-tools">
+    <div class="page-content">
+      <div class="section-header"><h2 class="sec-title"><i class="fa-solid fa-screwdriver-wrench"></i> TOOLS SUITE</h2><div class="sec-sub">Utilitas tambahan untuk manajemen data payment</div></div>
+      <div class="tools-grid">
+        <div class="glass-dark"><div class="tool-header"><i class="fa-solid fa-calculator"></i> MDR CALCULATOR</div>
+          <div class="tool-body">
+            <div class="fgroup"><label class="flabel">TOTAL TRANSAKSI (Rp)</label><input type="number" class="hacker-input" id="mdrTotal" placeholder="0" oninput="calcMDR()"/></div>
+            <div class="fgroup"><label class="flabel">RATE MDR (%)</label><input type="number" class="hacker-input" id="mdrRate" value="1.2" step="0.1" oninput="calcMDR()"/></div>
+            <div class="mdr-result">
+              <div class="mdr-row"><span>Biaya MDR:</span><span class="mdr-val red" id="mdrFee">Rp 0</span></div>
+              <div class="mdr-row"><span>Net Diterima:</span><span class="mdr-val green" id="mdrNet">Rp 0</span></div>
+              <div class="mdr-row"><span>Bulanan (30 hari):</span><span class="mdr-val warn" id="mdrMonth">Rp 0</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="glass-dark"><div class="tool-header"><i class="fa-solid fa-shield-halved"></i> ID VALIDATOR</div>
+          <div class="tool-body">
+            <div class="fgroup"><label class="flabel">DAFTAR ORDER ID</label><textarea class="hacker-textarea small-ta" id="validatorInput" placeholder="Satu ID per baris..."></textarea></div>
+            <button class="tool-btn" onclick="validateIDs()"><i class="fa-solid fa-magnifying-glass"></i> VALIDASI</button>
+            <div class="validator-result hidden" id="validatorResult"></div>
+          </div>
+        </div>
+        <div class="glass-dark"><div class="tool-header"><i class="fa-solid fa-copy"></i> DEDUP CLEANER</div>
+          <div class="tool-body">
+            <div class="fgroup"><label class="flabel">INPUT DATA</label><textarea class="hacker-textarea small-ta" id="dedupInput" placeholder="OrderID Nominal (1 per baris)..."></textarea></div>
+            <button class="tool-btn" onclick="runDedup()"><i class="fa-solid fa-wand-magic-sparkles"></i> DEDUPLICATE</button>
+            <div class="dedup-result hidden" id="dedupResult"></div>
+          </div>
+        </div>
+        <div class="glass-dark"><div class="tool-header"><i class="fa-solid fa-wand-sparkles"></i> FORMAT CONVERTER</div>
+          <div class="tool-body">
+            <div class="fgroup"><label class="flabel">INPUT RAW</label><textarea class="hacker-textarea small-ta" id="fmtInput" placeholder="Paste data mentah..."></textarea></div>
+            <div class="fgroup"><label class="flabel">OUTPUT FORMAT</label>
+              <select class="hacker-select" id="fmtType">
+                <option value="standard">Standard (ID Nominal)</option>
+                <option value="csv">CSV</option>
+                <option value="json">JSON Array</option>
+                <option value="sql">SQL INSERT</option>
+              </select>
+            </div>
+            <button class="tool-btn" onclick="runFormat()"><i class="fa-solid fa-arrows-rotate"></i> CONVERT</button>
+            <div class="fmt-result hidden" id="fmtResult"></div>
+          </div>
+        </div>
+        <div class="glass-dark"><div class="tool-header"><i class="fa-solid fa-magnifying-glass-dollar"></i> NOMINAL CHECKER</div>
+          <div class="tool-body">
+            <div class="fgroup"><label class="flabel">EXPECTED</label><input type="number" class="hacker-input" id="ncExp" placeholder="Rp 0"/></div>
+            <div class="fgroup"><label class="flabel">ACTUAL</label><input type="number" class="hacker-input" id="ncAct" placeholder="Rp 0"/></div>
+            <button class="tool-btn" onclick="checkNominal()"><i class="fa-solid fa-not-equal"></i> CEK SELISIH</button>
+            <div class="nc-result hidden" id="ncResult"></div>
+          </div>
+        </div>
+        <div class="glass-dark"><div class="tool-header"><i class="fa-solid fa-layer-group"></i> BATCH GENERATOR</div>
+          <div class="tool-body">
+            <div class="fgroup"><label class="flabel">PREFIX</label><input type="text" class="hacker-input" id="batchPfx" value="Minera"/></div>
+            <div class="fgroup"><label class="flabel">JUMLAH BARIS</label><input type="number" class="hacker-input" id="batchCnt" value="10" min="1" max="500"/></div>
+            <div class="fgroup"><label class="flabel">NOMINAL (pisah koma)</label><input type="text" class="hacker-input" id="batchNom" placeholder="150000,175000,200000"/></div>
+            <button class="tool-btn" onclick="runBatch()"><i class="fa-solid fa-play"></i> GENERATE</button>
+            <div class="batch-result hidden" id="batchResult"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== TAB: SETTINGS ===== -->
+  <div class="tab-page" id="tab-settings">
+    <div class="page-content">
+      <div class="section-header"><h2 class="sec-title"><i class="fa-solid fa-sliders"></i> SETTINGS</h2></div>
+      <div class="settings-grid">
+        <div class="glass-dark"><div class="settings-header"><i class="fa-solid fa-palette"></i> TAMPILAN</div>
+          <div class="settings-body">
+            <div class="setting-row"><div><div class="setting-label">Matrix Rain</div><div class="setting-desc">Animasi latar belakang</div></div><label class="toggle-switch"><input type="checkbox" id="settingMatrix" checked onchange="toggleSetting('matrix')"/><span class="toggle-slider"></span></label></div>
+            <div class="setting-row"><div><div class="setting-label">Scan Lines</div><div class="setting-desc">Efek layar CRT</div></div><label class="toggle-switch"><input type="checkbox" id="settingScan" checked onchange="toggleSetting('scanline')"/><span class="toggle-slider"></span></label></div>
+            <div class="setting-row"><div><div class="setting-label">Glitch Effect</div><div class="setting-desc">Animasi glitch logo</div></div><label class="toggle-switch"><input type="checkbox" id="settingGlitch" checked onchange="toggleSetting('glitch')"/><span class="toggle-slider"></span></label></div>
+            <div class="setting-row"><div><div class="setting-label">Sound FX</div><div class="setting-desc">Efek suara keyboard</div></div><label class="toggle-switch"><input type="checkbox" id="settingSound"/><span class="toggle-slider"></span></label></div>
+          </div>
+        </div>
+        <div class="glass-dark"><div class="settings-header"><i class="fa-solid fa-cog"></i> REKONSILIASI</div>
+          <div class="settings-body">
+            <div class="fgroup"><label class="flabel">RATE MDR DEFAULT (%)</label><input type="number" class="hacker-input" id="settingMDR" value="1.2" step="0.1"/></div>
+            <div class="fgroup"><label class="flabel">THRESHOLD SELISIH BESAR (Rp)</label><input type="number" class="hacker-input" id="settingThreshold" value="10000"/></div>
+            <div class="fgroup"><label class="flabel">REGEX PATTERN ID</label><input type="text" class="hacker-input" id="settingRegex" value="minera\w+"/></div>
+            <div class="fgroup"><label class="flabel">NAMA ORGANISASI</label><input type="text" class="hacker-input" id="settingOrg" value="ANGKABET"/></div>
+          </div>
+        </div>
+        <div class="glass-dark"><div class="settings-header"><i class="fa-solid fa-shield-halved"></i> SECURITY INFO</div>
+          <div class="settings-body">
+            <div class="sec-info-item"><i class="gi fa-solid fa-check"></i> DevTools Detection: AKTIF</div>
+            <div class="sec-info-item"><i class="gi fa-solid fa-check"></i> Right-click Block: AKTIF</div>
+            <div class="sec-info-item"><i class="gi fa-solid fa-check"></i> Keyboard Shortcut Block: AKTIF</div>
+            <div class="sec-info-item"><i class="gi fa-solid fa-check"></i> Console Warning: AKTIF</div>
+            <div style="margin-top:13px;padding:10px;background:rgba(0,255,65,.04);border:1px solid rgba(0,255,65,.12);font-size:.72rem;color:rgba(0,255,65,.4);font-family:'Share Tech Mono',monospace;">
+              System: PROTECTED // Code: SECURED // Access: RESTRICTED
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hacker-footer">
+    <span>ANGKABET © 2025 — ALL CHECKER PAYMENT QRIS</span>
+    <span class="footer-sep">//</span>
+    <span id="footerTx">TX: 0</span>
+    <span class="footer-sep">//</span>
+    <span id="footerSess">SESSION: ACTIVE</span>
+    <span class="footer-sep">//</span>
+    <span>v3.0 BUILD 2025</span>
+  </div>
+</div>
+
+<!-- DETAIL MODAL -->
+<div class="modal-overlay hidden" id="detailModal" onclick="closeModal(event)">
+  <div class="modal-box glass-dark">
+    <div class="modal-header"><span>DETAIL TRANSAKSI</span><button class="modal-close" onclick="document.getElementById('detailModal').classList.add('hidden')"><i class="fa-solid fa-xmark"></i></button></div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<!-- NOTIFICATIONS -->
+<div class="notif-container" id="notifContainer"></div>
+
+<script>
+// ============================================================
+// MATRIX RAIN
+// ============================================================
+(function(){
+  const cv=document.getElementById('matrixCanvas'),ctx=cv.getContext('2d');
+  let W,H,drops=[];
+  const CH='アイウエオカキクケコサシスセソタチツテトナニヌネノ0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ<>[]{}|/\\!@#$%^&*';
+  function resize(){W=cv.width=window.innerWidth;H=cv.height=window.innerHeight;cols=Math.floor(W/16);drops=[];for(let i=0;i<cols;i++)drops[i]=Math.random()*-H;}
+  let matOn=true;
+  function draw(){
+    if(!matOn){ctx.clearRect(0,0,W,H);return;}
+    ctx.fillStyle='rgba(0,8,0,0.05)';ctx.fillRect(0,0,W,H);
+    ctx.font='13px Share Tech Mono,monospace';
+    for(let i=0;i<drops.length;i++){
+      const c=CH[Math.floor(Math.random()*CH.length)];
+      ctx.fillStyle=Math.random()>.95?'#fff':`rgba(0,255,65,${Math.random()*.5+.3})`;
+      ctx.fillText(c,i*16,drops[i]);
+      if(drops[i]>H&&Math.random()>.975)drops[i]=0;
+      drops[i]+=16+Math.random()*4;
+    }
+  }
+  window.toggleMatrix=function(on){matOn=on;if(!on)ctx.clearRect(0,0,W,H);}
+  resize();window.addEventListener('resize',resize);
+  (function animate(){draw();requestAnimationFrame(animate)})();
+})();
+
+// ============================================================
+// BOOT SEQUENCE
+// ============================================================
+const St={dashData:[],histData:[],charts:{},sessionStart:Date.now()};
+
+window.addEventListener('DOMContentLoaded',()=>{
+  runBoot();startClock();loadHistory();countLines('admin');countLines('qris');updateFooter();
+});
+
+function runBoot(){
+  const logs=[
+    {m:'[INIT] Loading ANGKABET ALL CHECKER v3.0...',c:'ll-ok'},
+    {m:'[SYS] Initializing cryptographic engine...',c:'ll-ok'},
+    {m:'[NET] Establishing secure connection...',c:'ll-ok'},
+    {m:'[AUTH] Verifying access credentials...',c:'ll-warn'},
+    {m:'[AUTH] Access granted — Welcome to ANGKABET',c:'ll-ok'},
+    {m:'[DB] Loading reconciliation modules...',c:'ll-ok'},
+    {m:'[QRIS] Payment gateway parser: READY',c:'ll-ok'},
+    {m:'[ADMIN] System data parser: READY',c:'ll-ok'},
+    {m:'[MATRIX] Activating visual interface...',c:'ll-ok'},
+    {m:'[SEC] Protection protocols: ENGAGED',c:'ll-ok'},
+    {m:'>>> SYSTEM READY — ALL SERVICES ONLINE',c:'ll-ok'}
+  ];
+  const bar=document.getElementById('bootBar'),log=document.getElementById('bootLog');
+  let i=0;
+  const iv=setInterval(()=>{
+    if(i<logs.length){
+      bar.style.width=((i+1)/logs.length*100)+'%';
+      const d=document.createElement('div');d.className='ll '+logs[i].c;d.textContent=logs[i].m;
+      log.appendChild(d);log.scrollTop=log.scrollHeight;i++;
+    }else{
+      clearInterval(iv);
+      setTimeout(()=>{
+        document.getElementById('bootScreen').classList.add('fade-out');
+        setTimeout(()=>{document.getElementById('bootScreen').style.display='none';document.getElementById('mainApp').classList.remove('hidden');},800);
+      },400);
+    }
+  },150);
+}
+
+function startClock(){
+  function upd(){
+    const n=new Date();
+    const e=document.getElementById('liveClock');if(e)e.textContent=`${pad(n.getHours())}:${pad(n.getMinutes())}:${pad(n.getSeconds())}`;
+    const d=document.getElementById('liveDate');if(d)d.textContent=`${pad(n.getDate())}/${pad(n.getMonth()+1)}/${n.getFullYear()}`;
+  }
+  upd();setInterval(upd,1000);
+}
+function pad(n){return String(n).padStart(2,'0');}
+
+// ============================================================
+// TAB & MODE SWITCHING
+// ============================================================
+function switchMainTab(tab,btn){
+  document.querySelectorAll('.tab-page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+tab).classList.add('active');
+  if(btn)btn.classList.add('active');
+}
+
+function switchMode(mode,btn){
+  document.querySelectorAll('.mode-content').forEach(m=>m.classList.remove('active'));
+  document.querySelectorAll('.mode-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('mode-'+mode).classList.add('active');
+  if(btn)btn.classList.add('active');
+}
+
+// ============================================================
+// UTILITIES
+// ============================================================
+function fmt(v){if(v===null||isNaN(v))return'—';return new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',minimumFractionDigits:0}).format(v);}
+function dateStr(){return new Date().toISOString().split('T')[0];}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function getMDR(){return parseFloat(document.getElementById('settingMDR')?.value)||1.2;}
+function getRx(){try{return new RegExp((document.getElementById('settingRegex')?.value)||'minera\\w+','i');}catch(e){return/minera\w+/i;}}
+
+function countLines(t){
+  const ta=document.getElementById(t==='admin'?'adminData':'qrisData');
+  const el=document.getElementById(t+'Count');
+  if(!ta||!el)return;
+  el.textContent=ta.value.trim().split('\n').filter(l=>l.trim()).length+' baris';
+}
+
+function clearTA(t){
+  const ta=document.getElementById(t==='admin'?'adminData':'qrisData');
+  if(ta){ta.value='';countLines(t);}
+  showNotif('Data '+t.toUpperCase()+' dihapus','warn');
+}
+
+async function pasteClip(t){
+  try{const tx=await navigator.clipboard.readText();const ta=document.getElementById(t==='admin'?'adminData':'qrisData');if(ta){ta.value=tx;countLines(t);}showNotif('Paste berhasil!','success');}
+  catch(e){showNotif('Aktifkan izin clipboard','error');}
+}
+
+function updateFooter(n){
+  if(n!==undefined)document.getElementById('footerTx').textContent='TX: '+n;
+  const e=Math.floor((Date.now()-St.sessionStart)/1000);
+  const m=Math.floor(e/60),s=e%60;
+  const el=document.getElementById('footerSess');if(el)el.textContent=`SESSION: ${m}m${s}s`;
+}
+setInterval(()=>updateFooter(),1000);
+
+// ============================================================
+// SMART PARSER
+// ============================================================
+const MKW=['reference_no','reference no','referenceno','nomor rekening pembayar','nomor rekening','rekening pembayar','no rekening','no. rekening','order id','orderid','order_id','kode minera'];
+const AKW=['jumlah operator','jumlah','amount','nominal','nilai','total','debit','kredit','nilai transaksi','trx amount','payment amount','nilai pembayaran'];
+
+function hdrScore(cell,kws){const h=String(cell||'').toLowerCase().trim().replace(/\s+/g,' ');for(const k of kws){if(h===k)return 3;if(h.includes(k))return 2;if(k.includes(h)&&h.length>3)return 1;}return 0;}
+
+function detectColMap(rows){
+  for(let ri=0;ri<Math.min(6,rows.length);ri++){
+    const row=rows[ri];if(!row||row.every(c=>!c))continue;
+    let bm=0,ba=0,mc=-1,ac=-1;
+    for(let ci=0;ci<row.length;ci++){const ms=hdrScore(row[ci],MKW),as=hdrScore(row[ci],AKW);if(ms>bm){bm=ms;mc=ci;}if(as>ba){ba=as;ac=ci;}}
+    if(mc>=0&&ac>=0&&mc!==ac)return{headerRow:ri,mCol:mc,aCol:ac};
+  }return null;
+}
+
+function autoScanRow(cells){
+  const rx=getRx();let mIdx=-1,mId=null;
+  for(let i=0;i<cells.length;i++){const s=String(cells[i]||'').trim();const m=s.match(rx);if(m){mId=m[0];mIdx=i;break;}}
+  if(!mId)return{mineraId:null,amount:null};
+  const cands=[];
+  for(let i=0;i<cells.length;i++){
+    if(i===mIdx)continue;const s=String(cells[i]||'').trim();
+    if(!s||s.includes('-')||s.includes('/')||s.includes(':'))continue;
+    const cl=s.replace(/[^0-9]/g,'');if(!cl)continue;
+    const num=parseInt(cl,10);if(num<=0||cl.length>9||num<100)continue;
+    cands.push({num,dist:Math.abs(i-mIdx)});
+  }
+  if(!cands.length)return{mineraId:mId,amount:null};
+  cands.sort((a,b)=>a.dist-b.dist);return{mineraId:mId,amount:cands[0].num};
+}
+
+function parseTxt(text){
+  const lines=text.trim().split('\n').filter(l=>l.trim());
+  const allRows=lines.map(l=>{let c;if(l.includes('\t'))c=l.split('\t');else if(l.includes(','))c=l.split(',');else if(l.includes(';'))c=l.split(';');else c=l.split(/\s+/);return c.map(x=>x.trim()).filter(x=>x);});
+  const cm=detectColMap(allRows);const res=[];let fmt='Auto-Scan';
+  if(cm){
+    const h=allRows[cm.headerRow].map(c=>String(c||'').toLowerCase());
+    if(h.some(x=>x.includes('jumlah operator')||x.includes('nomor rekening')))fmt='Format Admin';
+    else if(h.some(x=>x.includes('reference_no')||x.includes('reference no')))fmt='Format QRIS';
+    else fmt='Header Detected';
+    for(let ri=cm.headerRow+1;ri<allRows.length;ri++){const row=allRows[ri];const rx=getRx();const mr=String(row[cm.mCol]||'').trim();const m=mr.match(rx);if(!m)continue;const amt=parseFloat(String(row[cm.aCol]||'').replace(/[^0-9.]/g,''))||0;res.push({orderId:m[0],amount:amt,valid:amt>0});}
+  }else{for(const row of allRows){const{mineraId,amount}=autoScanRow(row);if(mineraId)res.push({orderId:mineraId,amount:amount||0,valid:(amount||0)>0});}}
+  return{data:res,format:fmt};
+}
+
+function parseFile(file){
+  return new Promise((res,rej)=>{
+    const reader=new FileReader();
+    reader.onload=e=>{
+      try{
+        const bytes=new Uint8Array(e.target.result);const wb=XLSX.read(bytes,{type:'array'});
+        const ws=wb.Sheets[wb.SheetNames[0]];const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
+        const cm=detectColMap(rows);let fmt='Auto-Scan';const data=[];
+        if(cm){
+          const h=rows[cm.headerRow].map(c=>String(c||'').toLowerCase());
+          if(h.some(x=>x.includes('jumlah operator')||x.includes('nomor rekening')))fmt='Format Admin';
+          else if(h.some(x=>x.includes('reference_no')||x.includes('reference no')))fmt='Format QRIS';
+          else fmt='Header Detected';
+          for(let ri=cm.headerRow+1;ri<rows.length;ri++){const row=rows[ri];if(!row||row.every(c=>!c))continue;const rx=getRx();const mr=String(row[cm.mCol]||'').trim();const m=mr.match(rx);if(!m)continue;const amt=parseFloat(String(row[cm.aCol]||'').replace(/[^0-9.]/g,''))||0;data.push({orderId:m[0],amount:amt,valid:amt>0});}
+        }else{for(const row of rows){if(!row||row.every(c=>!c))continue;const{mineraId,amount}=autoScanRow(row);if(mineraId)data.push({orderId:mineraId,amount:amount||0,valid:(amount||0)>0});}}
+        res({data,format:fmt});
+      }catch(err){rej(err);}
+    };
+    reader.onerror=()=>rej(new Error('File read failed'));
+    reader.readAsArrayBuffer(file);
+  });
+}
+
+function simpleParse(text){
+  return text.trim().split('\n').filter(l=>l.trim()).map(line=>{
+    const p=line.trim().split(/\s+/);const orderId=p[0];const amount=parseFloat(p.slice(1).join('').replace(/[^0-9.]/g,''))||0;
+    return{orderId,amount};
+  });
+}
+
+// ============================================================
+// FILE IMPORT
+// ============================================================
+function onFileSelect(e,t){const f=e.target.files[0];if(f)processFile(f,t);}
+function dzOver(e,id){e.preventDefault();document.getElementById(id).classList.add('drag-over');}
+function dzLeave(id){document.getElementById(id).classList.remove('drag-over');}
+function dzDrop(e,t){e.preventDefault();dzLeave(t+'Drop');const f=e.dataTransfer.files[0];if(f)processFile(f,t);}
+
+async function processFile(file,t){
+  const isEl=document.getElementById(t+'IS'),fillEl=document.getElementById(t+'Fill'),lblEl=document.getElementById(t+'IL'),resEl=document.getElementById(t+'IR');
+  isEl.classList.remove('hidden');resEl.classList.add('hidden');lblEl.textContent=`Membaca ${file.name}...`;
+  let pct=0;const pg=setInterval(()=>{pct=Math.min(pct+Math.random()*20+10,90);fillEl.style.width=pct+'%';},100);
+  try{
+    const{data,format}=await parseFile(file);
+    clearInterval(pg);fillEl.style.width='100%';lblEl.textContent=`✓ Selesai — ${data.length} baris`;
+    const synced=data.map(d=>`${d.orderId} ${d.amount}`).join('\n');
+    const taId=t==='admin'?'adminData':'qrisData';document.getElementById(taId).value=synced;countLines(t);
+    const valid=data.filter(d=>d.valid).length,invalid=data.length-valid;
+    resEl.innerHTML=`<div style="display:flex;gap:7px;flex-wrap:wrap;margin-top:7px;"><span style="color:rgba(0,255,65,.55);font-size:.7rem;"><i class="fa-solid fa-file-code"></i> ${file.name}</span><span style="background:rgba(0,255,65,.06);border:1px solid rgba(0,255,65,.2);padding:2px 8px;font-size:.66rem;color:var(--green);">${format}</span><span style="background:rgba(0,255,65,.06);border:1px solid rgba(0,255,65,.2);padding:2px 8px;font-size:.66rem;color:var(--green);">✓ ${valid}</span>${invalid?`<span style="background:rgba(255,34,68,.07);border:1px solid rgba(255,34,68,.2);padding:2px 8px;font-size:.66rem;color:#ff6680;">✗ ${invalid}</span>`:''}</div>`;
+    resEl.classList.remove('hidden');setTimeout(()=>{isEl.classList.add('hidden');fillEl.style.width='0%';},1500);
+    showNotif(`${data.length} baris dari ${file.name}`,'success');
+  }catch(err){clearInterval(pg);lblEl.textContent='✗ Error membaca file';showNotif('Gagal: '+err.message,'error');}
+}
+
+function parseAndApply(t){
+  const taId=t==='admin'?'adminPaste':'qrisPaste';const text=document.getElementById(taId).value;
+  if(!text.trim()){showNotif('Input kosong!','warn');return;}
+  const{data,format}=parseTxt(text);
+  const conv=data.map(d=>`${d.orderId} ${d.amount}`).join('\n');
+  document.getElementById(t==='admin'?'adminData':'qrisData').value=conv;countLines(t);
+  switchMode('manual',document.getElementById('modeManualBtn'));
+  showNotif(`${data.length} baris (${format})`,'success');
+}
+
+// ============================================================
+// MAIN RECONCILIATION
+// ============================================================
+function handleAnalyze(){
+  const aRaw=document.getElementById('adminData').value.trim();
+  const qRaw=document.getElementById('qrisData').value.trim();
+  if(!aRaw&&!qRaw){showNotif('Input admin dan QRIS kosong!','error');return;}
+  const btn=document.getElementById('analyzeBtn');
+  btn.style.opacity='.7';btn.querySelector('span').textContent='MENGANALISIS...';
+  setTimeout(()=>{runRecon(aRaw,qRaw);btn.style.opacity='1';btn.querySelector('span').textContent='MULAI ANALISIS REKONSILIASI';},600);
+}
+
+function runRecon(aRaw,qRaw){
+  const aE=simpleParse(aRaw),qE=simpleParse(qRaw);
+  const aM=new Map(aE.map(e=>[e.orderId,e.amount])),qM=new Map(qE.map(e=>[e.orderId,e.amount]));
+  const ids=new Set([...aM.keys(),...qM.keys()]);
+  St.dashData=[];
+  ids.forEach(id=>{
+    const a=aM.get(id)??null,q=qM.get(id)??null;let status,sel=null;
+    if(a!==null&&q!==null){sel=a-q;status=a===q?'KLOP':'BEDA';}
+    else if(a!==null){status='HILANG DI QRIS';sel=a;}
+    else{status='HILANG DI ADMIN';sel=-q;}
+    St.dashData.push({orderId:id,adminAmount:a,qrisAmount:q,selisih:sel,status});
+  });
+  St.dashData.sort((a,b)=>{const p={'HILANG DI QRIS':0,'HILANG DI ADMIN':1,'BEDA':2,'KLOP':3};return(p[a.status]??9)-(p[b.status]??9);});
+  renderDashboard(qE,aE);renderAnalytics();
+  const k=St.dashData.filter(d=>d.status==='KLOP').length,s=St.dashData.filter(d=>d.status!=='KLOP').length;
+  document.getElementById('qsAdmin').textContent=aE.length;document.getElementById('qsQris').textContent=qE.length;
+  document.getElementById('qsKlop').textContent=k;document.getElementById('qsSelisih').textContent=s;
+  document.getElementById('quickStatsBar').style.display='flex';updateFooter(St.dashData.length);
+  showNotif(`✓ Analisis selesai: ${St.dashData.length} transaksi`,'success');playSuccess();
+}
+
+function renderDashboard(qE,aE){
+  const d=St.dashData;const k=d.filter(x=>x.status==='KLOP').length,be=d.filter(x=>x.status==='BEDA').length;
+  const hQ=d.filter(x=>x.status==='HILANG DI QRIS').length,hA=d.filter(x=>x.status==='HILANG DI ADMIN').length;
+  const tot=d.length,acc=tot>0?((k/tot)*100).toFixed(1):0;
+  const totQ=qE.reduce((s,e)=>s+e.amount,0),mdr=totQ*(getMDR()/100);
+  const totSel=d.reduce((s,e)=>{if(e.status==='BEDA'&&e.selisih!==null)return s+Math.abs(e.selisih);if(e.status==='HILANG DI QRIS'&&e.adminAmount!==null)return s+e.adminAmount;if(e.status==='HILANG DI ADMIN'&&e.qrisAmount!==null)return s+Math.abs(e.selisih);return s;},0);
+  document.getElementById('statTotal').textContent=fmt(totQ);document.getElementById('statKlop').textContent=k;
+  document.getElementById('statDiff').textContent=fmt(totSel);document.getElementById('statMDR').textContent=fmt(mdr);
+  document.getElementById('statAcc').textContent=acc+'%';document.getElementById('statMiss').textContent=hQ+hA;
+  let alerts='';
+  if(hQ>0)alerts+=`<div class="alert-item alert-danger"><i class="fa-solid fa-circle-xmark"></i> ${hQ} transaksi HILANG DI QRIS — Perlu investigasi segera</div>`;
+  if(hA>0)alerts+=`<div class="alert-item alert-warn"><i class="fa-solid fa-triangle-exclamation"></i> ${hA} transaksi HILANG DI ADMIN — Kemungkinan tidak tercatat</div>`;
+  if(be>0)alerts+=`<div class="alert-item alert-warn"><i class="fa-solid fa-not-equal"></i> ${be} transaksi BEDA nominal — Periksa selisih</div>`;
+  if(!alerts)alerts=`<div class="alert-item alert-ok"><i class="fa-solid fa-shield-check"></i> Semua transaksi KLOP — Rekonsiliasi bersih</div>`;
+  document.getElementById('alertBar').innerHTML=alerts;
+  renderStatusChart(k,be,hQ+hA);renderNomChart(aE,qE);
+  document.getElementById('dashboardResult').classList.remove('hidden');applyFilters();
+  setTimeout(()=>document.getElementById('dashboardResult').scrollIntoView({behavior:'smooth',block:'start'}),100);
+}
+
+function renderStatusChart(k,b,m){
+  const ctx=document.getElementById('statusChart').getContext('2d');
+  if(St.charts.status)St.charts.status.destroy();
+  St.charts.status=new Chart(ctx,{type:'doughnut',data:{labels:['KLOP','BEDA','MISSING'],datasets:[{data:[k,b,m],backgroundColor:['rgba(0,255,65,.7)','rgba(255,204,0,.7)','rgba(255,34,68,.7)'],borderColor:['#00ff41','#ffcc00','#ff2244'],borderWidth:2,hoverOffset:12}]},options:{responsive:true,maintainAspectRatio:true,plugins:{legend:{position:'bottom',labels:{color:'rgba(0,255,65,.7)',font:{family:"'Share Tech Mono'",size:10},padding:10,boxWidth:11}}},cutout:'60%'}});
+}
+
+function renderNomChart(aE,qE){
+  const ctx=document.getElementById('nominalChart').getContext('2d');
+  if(St.charts.nom)St.charts.nom.destroy();
+  const top=St.dashData.slice(0,10);
+  St.charts.nom=new Chart(ctx,{type:'bar',data:{labels:top.map(d=>d.orderId.substring(0,10)),datasets:[{label:'Admin',data:top.map(d=>d.adminAmount||0),backgroundColor:'rgba(0,255,65,.5)',borderColor:'#00ff41',borderWidth:1},{label:'QRIS',data:top.map(d=>d.qrisAmount||0),backgroundColor:'rgba(0,245,255,.5)',borderColor:'#00f5ff',borderWidth:1}]},options:{responsive:true,maintainAspectRatio:true,plugins:{legend:{labels:{color:'rgba(0,255,65,.6)',font:{family:"'Share Tech Mono'",size:9}}}},scales:{x:{ticks:{color:'rgba(0,255,65,.4)',font:{size:8,family:"'Share Tech Mono'"}},grid:{color:'rgba(0,255,65,.05)'}},y:{ticks:{color:'rgba(0,255,65,.4)',font:{size:8}},grid:{color:'rgba(0,255,65,.08)'}}}}});
+}
+
+// ============================================================
+// FILTERS
+// ============================================================
+function applyFilters(){
+  if(!St.dashData.length)return;
+  const search=(document.getElementById('searchId')?.value||'').toLowerCase();
+  const status=document.getElementById('filterStatus')?.value||'all';
+  const minN=parseFloat(document.getElementById('filterMin')?.value)||null;
+  const maxN=parseFloat(document.getElementById('filterMax')?.value)||null;
+  const sort=document.getElementById('filterSort')?.value||'status';
+  let filt=St.dashData.filter(e=>{
+    if(search&&!e.orderId.toLowerCase().includes(search))return false;
+    if(status!=='all'&&e.status!==status)return false;
+    const a=e.adminAmount??e.qrisAmount??0;
+    if(minN!==null&&a<minN)return false;if(maxN!==null&&a>maxN)return false;return true;
+  });
+  if(sort==='nominal_desc')filt.sort((a,b)=>(b.adminAmount||b.qrisAmount||0)-(a.adminAmount||a.qrisAmount||0));
+  else if(sort==='nominal_asc')filt.sort((a,b)=>(a.adminAmount||a.qrisAmount||0)-(b.adminAmount||b.qrisAmount||0));
+  else if(sort==='id_asc')filt.sort((a,b)=>a.orderId.localeCompare(b.orderId));
+  else if(sort==='selisih')filt.sort((a,b)=>Math.abs(b.selisih||0)-Math.abs(a.selisih||0));
+  const totSel=filt.reduce((s,e)=>{if(e.status==='BEDA'&&e.selisih!==null)return s+Math.abs(e.selisih);if(e.status==='HILANG DI QRIS'&&e.adminAmount!==null)return s+e.adminAmount;if(e.status==='HILANG DI ADMIN')return s+Math.abs(e.selisih);return s;},0);
+  document.getElementById('expTotalVal').textContent=fmt(totSel);document.getElementById('rowCount').textContent=filt.length+' rows';
+  let html='';
+  if(!filt.length){html=`<tr><td colspan="6" style="text-align:center;padding:40px;color:rgba(0,255,65,.25);letter-spacing:2px;">DATA TIDAK DITEMUKAN</td></tr>`;}
+  else filt.forEach(e=>{
+    const bc=e.status==='KLOP'?'badge-klop':e.status==='BEDA'?'badge-beda':'badge-missing';
+    const sc=!e.selisih?'td-ok':e.selisih>0?'td-pos':'td-neg';
+    html+=`<tr onclick="openModal('${esc(e.orderId)}')">
+      <td class="td-id">${e.orderId}</td>
+      <td>${e.adminAmount!==null?fmt(e.adminAmount):'<span style="color:rgba(255,34,68,.35)">—</span>'}</td>
+      <td class="td-qris">${e.qrisAmount!==null?fmt(e.qrisAmount):'<span style="color:rgba(255,34,68,.35)">—</span>'}</td>
+      <td class="${sc}">${e.selisih!==null?fmt(e.selisih):'—'}</td>
+      <td><span class="badge ${bc}">${e.status}</span></td>
+      <td><div class="td-actions"><button class="td-abtn" onclick="event.stopPropagation();openModal('${esc(e.orderId)}')"><i class="fa-solid fa-eye"></i></button><button class="td-abtn" onclick="event.stopPropagation();cpyRow('${esc(e.orderId)}')"><i class="fa-solid fa-copy"></i></button></div></td>
+    </tr>`;
+  });
+  document.getElementById('tableBody').innerHTML=html;
+}
+
+function resetFilters(){
+  ['searchId','filterMin','filterMax'].forEach(id=>{const el=document.getElementById(id);if(el)el.value='';});
+  ['filterStatus','filterSort'].forEach(id=>{const el=document.getElementById(id);if(el)el.selectedIndex=0;});
+  applyFilters();
+}
+
+// ============================================================
+// MODAL
+// ============================================================
+function openModal(id){
+  const e=St.dashData.find(d=>d.orderId===id);if(!e)return;
+  const bc=e.status==='KLOP'?'green':e.status==='BEDA'?'warn':'red';
+  document.getElementById('modalBody').innerHTML=`
+    <div class="mdl-grid"><div class="modal-detail-item"><div class="mdl-label">Order ID</div><div class="mdl-value green">${e.orderId}</div></div>
+    <div class="modal-detail-item"><div class="mdl-label">Status</div><div class="mdl-value ${bc}">${e.status}</div></div>
+    <div class="modal-detail-item"><div class="mdl-label">Selisih</div><div class="mdl-value ${e.selisih===0?'green':'red'}">${e.selisih!==null?fmt(e.selisih):'—'}</div></div></div>
+    <div class="mdl-grid mdl-grid-2"><div class="modal-detail-item"><div class="mdl-label">Nominal Admin</div><div class="mdl-value">${e.adminAmount!==null?fmt(e.adminAmount):'<span style="color:rgba(255,34,68,.5)">TIDAK ADA</span>'}</div></div>
+    <div class="modal-detail-item"><div class="mdl-label">Nominal QRIS</div><div class="mdl-value cyan">${e.qrisAmount!==null?fmt(e.qrisAmount):'<span style="color:rgba(255,34,68,.5)">TIDAK ADA</span>'}</div></div></div>
+    ${e.status!=='KLOP'?`<div style="padding:11px;background:rgba(255,34,68,.05);border:1px solid rgba(255,34,68,.15);margin-top:8px;font-size:.76rem;color:rgba(255,34,68,.7);">
+    <i class="fa-solid fa-triangle-exclamation"></i> ${e.status==='HILANG DI QRIS'?'Transaksi ada di Admin tapi tidak di QRIS. Kemungkinan pembayaran gagal/tertunda.':e.status==='HILANG DI ADMIN'?'Transaksi ada di QRIS tapi tidak di Admin. Kemungkinan tidak tercatat di sistem.':`Nominal tidak sesuai. Selisih: ${fmt(e.selisih)}`}</div>`:''}
+    <div style="display:flex;gap:7px;margin-top:13px;justify-content:flex-end;"><button class="exp-btn" onclick="cpyRow('${esc(e.orderId)}')"><i class="fa-solid fa-copy"></i> Copy</button><button class="exp-btn" onclick="document.getElementById('detailModal').classList.add('hidden')"><i class="fa-solid fa-xmark"></i> Tutup</button></div>`;
+  document.getElementById('detailModal').classList.remove('hidden');
+}
+
+function closeModal(e){if(e.target===document.getElementById('detailModal'))document.getElementById('detailModal').classList.add('hidden');}
+
+function cpyRow(id){
+  const e=St.dashData.find(d=>d.orderId===id);if(!e)return;
+  navigator.clipboard.writeText(`${e.orderId}\tAdmin:${e.adminAmount}\tQRIS:${e.qrisAmount}\tSelisih:${e.selisih}\tStatus:${e.status}`)
+    .then(()=>showNotif('Baris disalin!','success')).catch(()=>{});
+}
+
+// ============================================================
+// ANALYTICS
+// ============================================================
+function renderAnalytics(){
+  const d=St.dashData;if(!d.length)return;
+  document.getElementById('analyticsEmpty').classList.add('hidden');
+  document.getElementById('analyticsContent').classList.remove('hidden');
+  const tc=document.getElementById('trendChart').getContext('2d');
+  if(St.charts.trend)St.charts.trend.destroy();
+  St.charts.trend=new Chart(tc,{type:'line',data:{labels:d.map(x=>x.orderId.substring(0,8)),datasets:[{label:'Admin',data:d.map(x=>x.adminAmount||0),borderColor:'#00ff41',backgroundColor:'rgba(0,255,65,.08)',borderWidth:2,pointRadius:3,fill:true,tension:.4},{label:'QRIS',data:d.map(x=>x.qrisAmount||0),borderColor:'#00f5ff',backgroundColor:'rgba(0,245,255,.04)',borderWidth:2,pointRadius:3,fill:true,tension:.4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{color:'rgba(0,255,65,.6)',font:{family:"'Share Tech Mono'",size:10}}}},scales:{x:{ticks:{color:'rgba(0,255,65,.35)',maxTicksLimit:12,font:{size:8,family:"'Share Tech Mono'"}},grid:{color:'rgba(0,255,65,.05)'}},y:{ticks:{color:'rgba(0,255,65,.35)',font:{size:8}},grid:{color:'rgba(0,255,65,.07)'}}}}});
+  const k=d.filter(x=>x.status==='KLOP').length,be=d.filter(x=>x.status==='BEDA').length,hQ=d.filter(x=>x.status==='HILANG DI QRIS').length,hA=d.filter(x=>x.status==='HILANG DI ADMIN').length;
+  const dc=document.getElementById('distChart').getContext('2d');
+  if(St.charts.dist)St.charts.dist.destroy();
+  St.charts.dist=new Chart(dc,{type:'bar',data:{labels:['KLOP','BEDA','HS QRIS','HS ADMIN'],datasets:[{data:[k,be,hQ,hA],backgroundColor:['rgba(0,255,65,.6)','rgba(255,204,0,.6)','rgba(255,34,68,.6)','rgba(176,96,255,.6)'],borderColor:['#00ff41','#ffcc00','#ff2244','#b060ff'],borderWidth:1}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'rgba(0,255,65,.4)',font:{size:8,family:"'Share Tech Mono'"}},grid:{color:'rgba(0,255,65,.05)'}},y:{ticks:{color:'rgba(0,255,65,.4)',font:{size:8}},grid:{color:'rgba(0,255,65,.07)'}}}}});
+  const bc2=document.getElementById('breakChart').getContext('2d');
+  if(St.charts.brk)St.charts.brk.destroy();
+  const si=d.filter(x=>x.status!=='KLOP').slice(0,8);
+  St.charts.brk=new Chart(bc2,{type:'bar',data:{labels:si.map(x=>x.orderId.substring(0,10)),datasets:[{label:'Selisih',data:si.map(x=>Math.abs(x.selisih||0)),backgroundColor:'rgba(255,34,68,.5)',borderColor:'#ff2244',borderWidth:1}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{color:'rgba(0,255,65,.35)',font:{size:8}},grid:{color:'rgba(0,255,65,.05)'}},y:{ticks:{color:'rgba(0,255,65,.4)',font:{size:8,family:"'Share Tech Mono'"}},grid:{color:'rgba(0,255,65,.05)'}}}}});
+  const totQ=d.reduce((s,x)=>s+(x.qrisAmount||0),0),totA=d.reduce((s,x)=>s+(x.adminAmount||0),0),totSel=d.reduce((s,x)=>s+Math.abs(x.selisih||0),0),mdr=totQ*(getMDR()/100),acc=d.length?((k/d.length)*100).toFixed(2):0;
+  const metrics=[{l:'Total Admin',v:fmt(totA),c:'green'},{l:'Total QRIS',v:fmt(totQ),c:'cyan'},{l:'Total Selisih',v:fmt(totSel),c:'red'},{l:'Biaya MDR',v:fmt(mdr),c:'warn'},{l:'Net QRIS',v:fmt(totQ-mdr),c:'green'},{l:'Match Rate',v:acc+'%',c:'green'},{l:'Total TX',v:d.length,c:''},{l:'KLOP',v:k,c:'green'},{l:'BEDA',v:be,c:'warn'},{l:'Missing',v:hQ+hA,c:'red'},{l:'Avg Nominal',v:fmt(totQ/(d.length||1)),c:''},{l:'Avg Selisih',v:fmt(totSel/(d.length||1)),c:'warn'}];
+  document.getElementById('metricsGrid').innerHTML=metrics.map(m=>`<div class="metric-item"><div class="metric-label">${m.l}</div><div class="metric-value ${m.c}">${m.v}</div></div>`).join('');
+}
+
+// ============================================================
+// EXPORT
+// ============================================================
+function dlBlob(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();document.body.removeChild(a);URL.revokeObjectURL(u);}
+
+function exportCSV(){
+  if(!St.dashData.length){showNotif('Jalankan analisis dulu!','warn');return;}
+  let csv='Order ID,Nominal Admin,Nominal QRIS,Selisih,Status\n';
+  St.dashData.forEach(e=>{csv+=`${e.orderId},${e.adminAmount??''},${e.qrisAmount??''},${e.selisih??''},${e.status}\n`;});
+  dlBlob(new Blob([csv],{type:'text/csv;charset=utf-8;'}),`ANGKABET-Rekon-${dateStr()}.csv`);showNotif('CSV diekspor!','success');
+}
+
+function exportExcel(){
+  if(!St.dashData.length){showNotif('Jalankan analisis dulu!','warn');return;}
+  const ws=XLSX.utils.json_to_sheet(St.dashData.map(e=>({'Order ID':e.orderId,'Nominal Admin':e.adminAmount,'Nominal QRIS':e.qrisAmount,'Selisih':e.selisih,'Status':e.status})));
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Rekonsiliasi');
+  const k=St.dashData.filter(d=>d.status==='KLOP').length;
+  const ws2=XLSX.utils.json_to_sheet([{Metrics:'Total',Nilai:St.dashData.length},{Metrics:'KLOP',Nilai:k},{Metrics:'BEDA',Nilai:St.dashData.filter(d=>d.status==='BEDA').length},{Metrics:'Missing',Nilai:St.dashData.filter(d=>d.status.includes('HILANG')).length}]);
+  XLSX.utils.book_append_sheet(wb,ws2,'Summary');XLSX.writeFile(wb,`ANGKABET-Rekon-${dateStr()}.xlsx`);showNotif('Excel diekspor!','success');
+}
+
+function exportPDF(){
+  if(!St.dashData.length){showNotif('Jalankan analisis dulu!','warn');return;}
+  const{jsPDF}=window.jspdf;const doc=new jsPDF();
+  doc.setFillColor(2,10,2);doc.rect(0,0,210,297,'F');
+  doc.setFont('helvetica','bold');doc.setFontSize(16);doc.setTextColor(0,255,65);
+  doc.text('ANGKABET — ALL CHECKER PAYMENT QRIS',14,20);
+  doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(80,160,80);
+  doc.text(`Tanggal: ${new Date().toLocaleString('id-ID')} | Total: ${St.dashData.length} | KLOP: ${St.dashData.filter(d=>d.status==='KLOP').length}`,14,28);
+  let y=40;doc.setFontSize(8);doc.setTextColor(0,200,50);
+  doc.text('ORDER ID',14,y);doc.text('ADMIN',65,y);doc.text('QRIS',105,y);doc.text('SELISIH',140,y);doc.text('STATUS',170,y);y+=3;
+  doc.setTextColor(0,80,20);doc.line(14,y,196,y);y+=5;
+  St.dashData.slice(0,40).forEach(e=>{
+    doc.setTextColor(0,200,50);doc.text(String(e.orderId).substring(0,18),14,y);
+    doc.setTextColor(80,180,80);doc.text(e.adminAmount!==null?String(e.adminAmount):'-',65,y);doc.text(e.qrisAmount!==null?String(e.qrisAmount):'-',105,y);
+    if(e.selisih&&e.selisih!==0)doc.setTextColor(220,60,60);else doc.setTextColor(0,180,80);
+    doc.text(e.selisih!==null?String(e.selisih):'-',140,y);doc.text(e.status,170,y);
+    y+=5;if(y>275){doc.addPage();y=20;}
+  });
+  doc.save(`ANGKABET-Rekon-${dateStr()}.pdf`);showNotif('PDF diekspor!','success');
+}
+
+function exportJSON(){
+  if(!St.dashData.length){showNotif('Jalankan analisis dulu!','warn');return;}
+  dlBlob(new Blob([JSON.stringify({meta:{generated:new Date().toISOString(),system:'ANGKABET v3'},data:St.dashData},null,2)],{type:'application/json'}),`ANGKABET-Rekon-${dateStr()}.json`);showNotif('JSON diekspor!','success');
+}
+
+function exportClean(){
+  if(!St.dashData.length){showNotif('Jalankan analisis dulu!','warn');return;}
+  const s=St.dashData.map(e=>`Reference: ${e.orderId}\nAdmin: ${e.adminAmount??'N/A'}\nQRIS: ${e.qrisAmount??'N/A'}\nSelisih: ${e.selisih??'N/A'}\nStatus: ${e.status}\n---`).join('\n');
+  dlBlob(new Blob([s],{type:'text/plain'}),`ANGKABET-Script-${dateStr()}.txt`);showNotif('Script diekspor!','success');
+}
+
+// ============================================================
+// HISTORY
+// ============================================================
+function saveToHistory(){
+  if(!St.dashData.length){showNotif('Tidak ada data!','warn');return;}
+  const en={id:Date.now(),ts:new Date().toLocaleString('id-ID'),total:St.dashData.length,klop:St.dashData.filter(d=>d.status==='KLOP').length,selisih:St.dashData.filter(d=>d.status!=='KLOP').length,totQ:St.dashData.reduce((s,d)=>s+(d.qrisAmount||0),0),data:St.dashData};
+  St.histData.unshift(en);if(St.histData.length>20)St.histData.pop();
+  try{localStorage.setItem('angkabet_hist',JSON.stringify(St.histData));}catch(e){}
+  renderHistory();showNotif('Sesi disimpan!','success');
+}
+
+function loadHistory(){
+  try{const s=localStorage.getItem('angkabet_hist');if(s)St.histData=JSON.parse(s);}catch(e){St.histData=[];}
+  renderHistory();
+}
+
+function renderHistory(){
+  const el=document.getElementById('historyList');
+  if(!St.histData.length){el.innerHTML=`<div class="history-empty"><i class="fa-solid fa-database" style="font-size:2.5rem;color:rgba(0,255,65,.12);display:block;margin-bottom:14px;"></i><div style="color:rgba(0,255,65,.25);font-family:'Orbitron',sans-serif;font-size:.78rem;letter-spacing:3px;">BELUM ADA RIWAYAT</div></div>`;return;}
+  el.innerHTML=St.histData.map(h=>`<div class="history-item"><div class="hist-icon"><i class="fa-solid fa-database"></i></div><div class="hist-info"><div class="hist-title">Sesi — ${h.ts}</div><div class="hist-stats"><span class="hist-badge">Total: ${h.total}</span><span class="hist-badge" style="color:rgba(0,255,65,.6);">KLOP: ${h.klop}</span><span class="hist-badge" style="color:rgba(255,34,68,.6);">SELISIH: ${h.selisih}</span><span class="hist-badge">${fmt(h.totQ)}</span></div></div><button class="hist-load" onclick="loadHist(${h.id})"><i class="fa-solid fa-rotate-left"></i> Load</button><button class="hist-del" onclick="delHist(${h.id})"><i class="fa-solid fa-trash"></i></button></div>`).join('');
+}
+
+function loadHist(id){
+  const e=St.histData.find(h=>h.id===id);if(!e)return;
+  St.dashData=e.data;renderAnalytics();applyFilters();
+  document.getElementById('dashboardResult').classList.remove('hidden');
+  switchMainTab('reconcile',document.querySelector('.nav-btn[data-tab="reconcile"]'));
+  showNotif('History dimuat!','success');
+}
+
+function delHist(id){St.histData=St.histData.filter(h=>h.id!==id);try{localStorage.setItem('angkabet_hist',JSON.stringify(St.histData));}catch(e){}renderHistory();}
+function clearHistory(){St.histData=[];try{localStorage.removeItem('angkabet_hist');}catch(e){}renderHistory();showNotif('History dihapus','warn');}
+
+// ============================================================
+// TOOLS
+// ============================================================
+function calcMDR(){
+  const t=parseFloat(document.getElementById('mdrTotal').value)||0,r=parseFloat(document.getElementById('mdrRate').value)||1.2;
+  const fee=t*(r/100),net=t-fee;
+  document.getElementById('mdrFee').textContent=fmt(fee);document.getElementById('mdrNet').textContent=fmt(net);document.getElementById('mdrMonth').textContent=fmt(fee*30);
+}
+
+function validateIDs(){
+  const input=document.getElementById('validatorInput').value.trim();if(!input){showNotif('Input kosong!','warn');return;}
+  const rx=getRx(),lines=input.split('\n').filter(l=>l.trim());
+  const res=lines.map(l=>{const id=l.trim();return{id,valid:rx.test(id)};});
+  const cnt={};res.forEach(r=>cnt[r.id]=(cnt[r.id]||0)+1);const dups=Object.entries(cnt).filter(([_,c])=>c>1).map(([k])=>k);
+  const el=document.getElementById('validatorResult');el.classList.remove('hidden');
+  el.innerHTML=`<div style="margin-bottom:7px;font-size:.73rem;color:rgba(0,255,65,.55);">✓ Valid: ${res.filter(r=>r.valid).length} | ✗ Invalid: ${res.filter(r=>!r.valid).length} | ⚠ Dup: ${dups.length}</div><div class="result-pre">${res.map(r=>{const d=dups.includes(r.id),col=!r.valid?'color:#ff6680':d?'color:#ffcc00':'color:#00ff41',tag=!r.valid?'[INVALID]':d?'[DUPLIKAT]':'[OK]';return`<span style="${col}">${tag} ${r.id}</span>`;}).join('\n')}</div>`;
+}
+
+function runDedup(){
+  const input=document.getElementById('dedupInput').value.trim();if(!input){showNotif('Input kosong!','warn');return;}
+  const lines=input.split('\n').filter(l=>l.trim());const seen=new Set();const clean=[],dups=[];
+  lines.forEach(l=>{const id=l.trim().split(/\s+/)[0];if(seen.has(id))dups.push(id);else{seen.add(id);clean.push(l.trim());}});
+  const el=document.getElementById('dedupResult');el.classList.remove('hidden');
+  el.innerHTML=`<div style="margin-bottom:7px;font-size:.73rem;color:rgba(0,255,65,.55);">Original: ${lines.length} | Clean: ${clean.length} | Removed: ${dups.length}</div><div class="result-pre">${clean.join('\n')}</div>${dups.length?`<div style="margin-top:7px;font-size:.7rem;color:#ffcc00;">Duplikat: ${dups.join(', ')}</div>`:''}<button class="tool-btn" style="margin-top:8px;" onclick="applyDedup()"><i class="fa-solid fa-check"></i> Apply ke Admin</button>`;
+}
+
+function applyDedup(){
+  const input=document.getElementById('dedupInput').value.trim();const lines=input.split('\n').filter(l=>l.trim());
+  const seen=new Set();const clean=lines.filter(l=>{const id=l.trim().split(/\s+/)[0];if(seen.has(id))return false;seen.add(id);return true;});
+  document.getElementById('adminData').value=clean.join('\n');countLines('admin');showNotif('Dedup diterapkan ke Admin!','success');
+}
+
+function runFormat(){
+  const input=document.getElementById('fmtInput').value.trim(),type=document.getElementById('fmtType').value;
+  if(!input){showNotif('Input kosong!','warn');return;}
+  const{data}=parseTxt(input);if(!data.length){showNotif('Tidak ada data!','warn');return;}
+  let out='';
+  if(type==='standard')out=data.map(d=>`${d.orderId} ${d.amount}`).join('\n');
+  else if(type==='csv')out='OrderID,Nominal\n'+data.map(d=>`${d.orderId},${d.amount}`).join('\n');
+  else if(type==='json')out=JSON.stringify(data.map(d=>({orderId:d.orderId,amount:d.amount})),null,2);
+  else if(type==='sql')out=`INSERT INTO transactions (order_id, nominal) VALUES\n`+data.map(d=>`  ('${d.orderId}', ${d.amount})`).join(',\n')+';';
+  const el=document.getElementById('fmtResult');el.classList.remove('hidden');
+  el.innerHTML=`<div style="margin-bottom:6px;font-size:.7rem;color:rgba(0,255,65,.45);">${data.length} baris — ${type.toUpperCase()}</div><div class="result-pre">${esc(out)}</div><button class="tool-btn" style="margin-top:7px;" onclick="cpyPre('fmtResult')"><i class="fa-solid fa-copy"></i> Copy</button>`;
+}
+
+function checkNominal(){
+  const e=parseFloat(document.getElementById('ncExp').value)||0,a=parseFloat(document.getElementById('ncAct').value)||0;
+  const diff=a-e,pct=e?((diff/e)*100).toFixed(2):0;
+  const el=document.getElementById('ncResult');el.classList.remove('hidden');
+  el.innerHTML=`<div class="mdr-result" style="margin-top:0"><div class="mdr-row"><span>Expected:</span><span class="mdr-val">${fmt(e)}</span></div><div class="mdr-row"><span>Actual:</span><span class="mdr-val cyan">${fmt(a)}</span></div><div class="mdr-row"><span>Selisih:</span><span class="mdr-val ${diff===0?'green':diff>0?'warn':'red'}">${fmt(diff)}</span></div><div class="mdr-row"><span>Persen:</span><span class="mdr-val ${Math.abs(diff)<1000?'green':'red'}">${pct}%</span></div><div class="mdr-row"><span>Status:</span><span class="mdr-val ${diff===0?'green':'red'}">${diff===0?'✓ KLOP':'✗ TIDAK KLOP'}</span></div></div>`;
+}
+
+function runBatch(){
+  const pfx=document.getElementById('batchPfx').value||'Minera';
+  const cnt=parseInt(document.getElementById('batchCnt').value)||10;
+  const noms=document.getElementById('batchNom').value.split(',').map(n=>parseInt(n.trim())).filter(n=>!isNaN(n));
+  if(!noms.length){showNotif('Masukkan minimal satu nominal!','warn');return;}
+  if(cnt>500){showNotif('Maks 500 baris!','warn');return;}
+  const lines=[];for(let i=1;i<=cnt;i++)lines.push(`${pfx}${String(i).padStart(3,'0')} ${noms[Math.floor(Math.random()*noms.length)]}`);
+  const el=document.getElementById('batchResult');el.classList.remove('hidden');
+  const enc=encodeURIComponent(lines.join('\n'));
+  el.innerHTML=`<div style="margin-bottom:6px;font-size:.7rem;color:rgba(0,255,65,.45);">Generated ${cnt} baris</div><div class="result-pre">${lines.join('\n')}</div><div style="display:flex;gap:7px;margin-top:7px;flex-wrap:wrap;"><button class="tool-btn" onclick="applyBatch('admin','${enc}')"><i class="fa-solid fa-server"></i> → Admin</button><button class="tool-btn" onclick="applyBatch('qris','${enc}')"><i class="fa-solid fa-qrcode"></i> → QRIS</button><button class="tool-btn" onclick="cpyPre('batchResult')"><i class="fa-solid fa-copy"></i> Copy</button></div>`;
+}
+
+function applyBatch(t,enc){
+  const text=decodeURIComponent(enc);
+  document.getElementById(t==='admin'?'adminData':'qrisData').value=text;countLines(t);
+  showNotif(`Batch → ${t.toUpperCase()}!`,'success');switchMainTab('reconcile',document.querySelector('.nav-btn[data-tab="reconcile"]'));
+}
+
+function cpyPre(cId){const pre=document.getElementById(cId)?.querySelector('.result-pre');if(!pre)return;navigator.clipboard.writeText(pre.textContent).then(()=>showNotif('Disalin!','success')).catch(()=>{});}
+
+// ============================================================
+// SETTINGS
+// ============================================================
+function toggleSetting(k){
+  if(k==='matrix'){const on=document.getElementById('settingMatrix').checked;if(typeof toggleMatrix==='function')toggleMatrix(on);}
+  if(k==='scanline'){document.querySelector('.scanline-overlay').style.display=document.getElementById('settingScan').checked?'block':'none';}
+  if(k==='glitch'){const on=document.getElementById('settingGlitch').checked;document.querySelectorAll('.logo-text').forEach(el=>{el.style.animation=on?'':'none';});}
+}
+
+function clearAll(){
+  document.getElementById('adminData').value='';document.getElementById('qrisData').value='';
+  St.dashData=[];document.getElementById('dashboardResult').classList.add('hidden');
+  document.getElementById('quickStatsBar').style.display='none';countLines('admin');countLines('qris');showNotif('Data direset','warn');
+}
+
+// ============================================================
+// NOTIFICATIONS
+// ============================================================
+function showNotif(msg,type='info'){
+  const cont=document.getElementById('notifContainer');
+  const icons={success:'fa-check-circle',error:'fa-circle-xmark',warn:'fa-triangle-exclamation',info:'fa-circle-info'};
+  const n=document.createElement('div');n.className=`notif notif-${type}`;
+  n.innerHTML=`<i class="fa-solid ${icons[type]||icons.info}"></i> ${msg}`;
+  cont.appendChild(n);
+  setTimeout(()=>{n.style.opacity='0';n.style.transform='translateX(100px)';setTimeout(()=>n.remove(),300);},3000);
+}
+
+// ============================================================
+// SOUND
+// ============================================================
+function playSuccess(){
+  if(!document.getElementById('settingSound')?.checked)return;
+  try{const ac=new(window.AudioContext||window.webkitAudioContext)();[440,554,659].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.connect(g);g.connect(ac.destination);o.frequency.value=f;o.type='sine';g.gain.setValueAtTime(.08,ac.currentTime+i*.1);g.gain.exponentialRampToValueAtTime(.001,ac.currentTime+i*.1+.15);o.start(ac.currentTime+i*.1);o.stop(ac.currentTime+i*.1+.2);});}catch(e){}
+}
+
+// ============================================================
+// SECURITY
+// ============================================================
+(function(){
+  'use strict';
+  document.addEventListener('keydown',function(e){
+    if(e.key==='F12'){e.preventDefault();e.stopPropagation();return false;}
+    if(e.ctrlKey&&e.shiftKey&&['i','I','j','J','c','C','k','K'].includes(e.key)){e.preventDefault();e.stopPropagation();return false;}
+    if(e.ctrlKey&&!e.shiftKey&&['u','U','s','S'].includes(e.key)){e.preventDefault();e.stopPropagation();return false;}
+  },true);
+  document.addEventListener('contextmenu',function(e){e.preventDefault();e.stopPropagation();return false;},true);
+  document.addEventListener('selectstart',function(e){if(!['INPUT','TEXTAREA'].includes(e.target.tagName))e.preventDefault();});
+  document.addEventListener('dragstart',function(e){e.preventDefault();});
+  function detectDev(){const t=160;if(window.outerWidth-window.innerWidth>t||window.outerHeight-window.innerHeight>t){lockScreen();}}
+  setInterval(detectDev,2000);window.addEventListener('resize',detectDev);
+  setInterval(function(){const s=Date.now();debugger;if(Date.now()-s>200)lockScreen();},5000);
+  function lockScreen(){
+    document.body.style.cssText='background:#000!important;overflow:hidden!important;';
+    const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:99999;font-family:Share Tech Mono,monospace;text-align:center;';
+    d.innerHTML='<div style="border:2px solid #ff2244;padding:60px 80px;background:rgba(255,34,68,.05);"><div style="font-size:4rem;color:#ff2244;text-shadow:0 0 30px #ff2244;margin-bottom:20px;">⛔</div><div style="font-family:Orbitron,sans-serif;font-size:1.5rem;color:#ff2244;letter-spacing:4px;margin-bottom:10px;">AKSES DIBLOKIR</div><div style="color:rgba(255,34,68,.7);font-size:.85rem;letter-spacing:2px;">DEVELOPER TOOLS TERDETEKSI</div><div style="color:rgba(255,255,255,.25);font-size:.72rem;margin-top:20px;">ANGKABET Security v3.0</div></div>';
+    document.body.innerHTML='';document.body.appendChild(d);
+  }
+  try{console.log('%c⛔ AKSES DILARANG','color:#ff2244;font-size:18px;font-weight:bold;');console.log('%cANGKABET Security Module AKTIF','color:#00ff41;font-size:11px;');const n=()=>{};['log','debug','info','warn','error'].forEach(m=>{try{Object.defineProperty(console,m,{get:()=>n,set:()=>{},configurable:false});}catch(e){}});}catch(e){}
+  if(window.top!==window.self)window.top.location=window.self.location;
+})();
+</script>
+</body>
+</html>
